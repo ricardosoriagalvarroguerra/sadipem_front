@@ -1,14 +1,15 @@
 import * as d3 from 'd3';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import StackedBarChart from '../components/charts/StackedBarChart';
-import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartColumn, ChartPanel, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
+import Leyenda from '../components/ui/Leyenda';
+import StatTile from '../components/ui/StatTile';
 import { useDatos } from '../hooks/useApi';
 import useWindowSize from '../hooks/useWindowSize';
-import { GRIS, ROJO } from '../lib/config';
+import { apilarPorAnio } from '../lib/agregados';
 import { getYear } from '../lib/format';
-
-const COLOR_MAP = { Externo: ROJO, Interno: GRIS };
+import { COLOR_CLASIFICACION, fmtPct, fmtUsdM, ROJO, TINTA } from '../lib/tema';
 
 const PLAZOS = [
   { label: 'Menor a 5 años', min: 0, max: 4 },
@@ -28,7 +29,7 @@ const sumaUsd = filas => filas.reduce((sum, d) => sum + (d.valor_usd || 0), 0);
  */
 function calcularMetricas(datosMunicipio) {
   const ultimoAnio = d3.max(datosMunicipio, d => getYear(d.fecha_contratacion));
-  if (ultimoAnio == null) return { promAprobUlt5: null, promFonplata: null, tablaPlazos: [] };
+  if (ultimoAnio == null) return { ultimoAnio: null, promAprobUlt5: null, promFonplata: null, tablaPlazos: [] };
 
   const ult5 = datosMunicipio.filter(d => {
     const year = getYear(d.fecha_contratacion);
@@ -51,105 +52,119 @@ function calcularMetricas(datosMunicipio) {
     const externos = enRango.filter(d => d.RGF_clasificacion === 'Externo').length;
     return {
       plazo: rango.label,
-      porcentajeExterna: enRango.length > 0 ? ((100 * externos) / enRango.length).toFixed(1) : '0.0',
+      n: enRango.length,
+      pct: enRango.length > 0 ? (100 * externos) / enRango.length : 0,
     };
   });
 
-  return { promAprobUlt5, promFonplata, tablaPlazos };
+  return { ultimoAnio, promAprobUlt5, promFonplata, tablaPlazos };
 }
 
-const metricStyle = {
-  background: '#f3f4f7',
-  color: '#444',
-  fontSize: '0.98rem',
-  fontWeight: 500,
-  borderRadius: 0,
-  padding: '0.7em 1.6em 0.7em 1.2em',
-  boxShadow: '0 1px 6px #0001',
-  display: 'flex',
-  alignItems: 'center',
-  flex: '1 1 240px',
-  maxWidth: 380,
-  boxSizing: 'border-box',
-  position: 'relative',
-  fontFamily: 'inherit',
-  border: 'none',
-  marginRight: 0,
-};
-
-function Metrica({ label, valor }) {
+/** Tabla de plazos con una barra fina que muestra el % de deuda externa. */
+function TablaPlazos({ filas }) {
+  const celda = { borderBottom: '1px solid #ededed', padding: '0.4em 0.5em', color: TINTA.primaria };
   return (
-    <div style={metricStyle}>
-      <span style={{ fontWeight: 400, color: '#444', marginRight: 8 }}>{label}</span>
-      <span style={{ fontWeight: 700, color: ROJO, fontSize: '1.25em', marginLeft: 8 }}>
-        {valor ? valor.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '--'}
-      </span>
-      <span style={{ fontWeight: 500, color: ROJO, fontSize: '0.98em', marginLeft: 4, whiteSpace: 'nowrap' }}>M USD</span>
-    </div>
+    <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.88em' }}>
+      <caption style={{ textAlign: 'left', color: TINTA.secundaria, fontSize: '0.9em', paddingBottom: 4 }}>
+        Préstamos con garantía soberana, 2020–2024
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col" style={{ ...celda, textAlign: 'left', borderBottom: '1px solid #c2c2c2', fontWeight: 600 }}>Plazo</th>
+          <th scope="col" style={{ ...celda, textAlign: 'left', borderBottom: '1px solid #c2c2c2', fontWeight: 600 }}>% Externa</th>
+        </tr>
+      </thead>
+      <tbody>
+        {filas.map(row => (
+          <tr key={row.plazo} title={`${row.n} operaciones`}>
+            <td style={celda}>{row.plazo}</td>
+            <td style={{ ...celda, width: '55%' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div aria-hidden="true" style={{ flex: 1, height: 6, background: '#efefef', borderRadius: 3 }}>
+                  <div style={{ width: `${row.pct}%`, height: '100%', background: ROJO, borderRadius: 3 }} />
+                </div>
+                <span style={{ minWidth: '3.4em', textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{fmtPct(row.pct)}</span>
+              </div>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
 // Etiqueta vertical; con writing-mode ocupa solo su ancho real (rotada con
 // transform reservaba ~130 px de ancho y le quitaba lugar al gráfico).
 const pillStyle = {
-  border: `2px solid ${ROJO}`,
+  border: `1.5px solid ${ROJO}`,
   borderRadius: 20,
   color: ROJO,
-  fontSize: '0.95rem',
+  fontSize: '0.9rem',
   fontWeight: 500,
   letterSpacing: '0.01em',
-  padding: '1.2em 0.2em',
-  minHeight: 120,
+  padding: '1.1em 0.2em',
+  minHeight: 110,
   boxSizing: 'border-box',
   textAlign: 'center',
   whiteSpace: 'nowrap',
   writingMode: 'vertical-rl',
 };
 
-function GraficoConEtiqueta({ etiqueta, width, height, ...props }) {
-  return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-      <StackedBarChart colorMap={COLOR_MAP} width={width} height={height} {...props} />
-      <div style={pillStyle}>{etiqueta}</div>
-    </div>
-  );
-}
-
 // Ancho de la etiqueta vertical más el espacio que la separa del gráfico.
-const ANCHO_ETIQUETA = 52;
+const ANCHO_ETIQUETA = 50;
+
+const LEYENDA = [
+  { key: 'Externo', label: 'Externo', color: COLOR_CLASIFICACION.Externo, forma: 'rect' },
+  { key: 'Interno', label: 'Interno', color: COLOR_CLASIFICACION.Interno, forma: 'rect' },
+];
 
 export default function BrasilPage({ onBack, onNext }) {
   const { data: datos, loading, error } = useDatos();
   const { isMobile } = useWindowSize();
+  const [anioResaltado, setAnioResaltado] = useState(null);
 
   const datosMunicipio = useMemo(() => datos.filter(d => d.tipo_ente === 'Município'), [datos]);
   const datosGraf1 = useMemo(() => datosMunicipio.filter(d => getYear(d.fecha_contratacion) !== 2009), [datosMunicipio]);
   const datosGraf2 = useMemo(() => datosMunicipio.filter(d => d.tiempo_prestamo > 13), [datosMunicipio]);
-  const { promAprobUlt5, promFonplata, tablaPlazos } = useMemo(() => calcularMetricas(datosMunicipio), [datosMunicipio]);
+  const { ultimoAnio, promAprobUlt5, promFonplata, tablaPlazos } = useMemo(() => calcularMetricas(datosMunicipio), [datosMunicipio]);
+  const periodo = ultimoAnio ? `Municipios, ${ultimoAnio - 4}–${ultimoAnio}` : 'Municipios';
+
+  // Vista de tabla: los dos gráficos en una sola tabla por año.
+  const tabla = useMemo(() => {
+    const todos = new Map(apilarPorAnio(datosGraf1).map(f => [f.year, f]));
+    const largos = new Map(apilarPorAnio(datosGraf2).map(f => [f.year, f]));
+    const rows = [...todos.keys()].map(year => ({
+      id: year,
+      year,
+      pctTodos: 100 * todos.get(year).Externo,
+      usdTodos: todos.get(year).total,
+      pctLargos: largos.has(year) ? 100 * largos.get(year).Externo : null,
+      usdLargos: largos.get(year)?.total ?? null,
+    }));
+    const pct = v => (v == null ? '—' : fmtPct(v));
+    const usd = v => (v == null ? '—' : fmtUsdM(v));
+    return {
+      caption: 'Deuda municipal: % externo del monto aprobado por año',
+      initialSort: { key: 'year', dir: 'asc' },
+      rows,
+      columns: [
+        { key: 'year', label: 'Año', numeric: true },
+        { key: 'pctTodos', label: 'Externo (todos los plazos)', numeric: true, format: pct },
+        { key: 'usdTodos', label: 'Monto total', numeric: true, format: usd },
+        { key: 'pctLargos', label: 'Externo (plazo > 13 años)', numeric: true, format: pct },
+        { key: 'usdLargos', label: 'Monto total (> 13 años)', numeric: true, format: usd },
+      ],
+    };
+  }, [datosGraf1, datosGraf2]);
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Externo Vs Interno">
         <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
-          Entre 2010 y 2024 la mayor parte de la deuda municipal fue <span style={{ color: GRIS, fontWeight: 'bold' }}>interna</span>. El recurso <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> gana peso en picos concretos de 2016 a 2018, por ejemplo. En 2024 vuelve a incrementarse la franja externa.
+          Entre 2010 y 2024 la mayor parte de la deuda municipal fue <span style={{ color: '#666', fontWeight: 'bold' }}>interna</span>. El recurso <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> gana peso en picos concretos de 2016 a 2018, por ejemplo. En 2024 vuelve a incrementarse la franja externa.
           <br /><br />
           <div style={{ margin: '0.7em 0', width: '100%' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.88em', background: '#fafbfc' }}>
-              <thead>
-                <tr>
-                  <th style={{ textAlign: 'left', borderBottom: '2px solid #ddd', padding: '0.22em 0.5em', fontWeight: 600, color: '#222' }}>Plazo</th>
-                  <th style={{ textAlign: 'left', borderBottom: '2px solid #ddd', padding: '0.22em 0.5em', fontWeight: 600, color: '#222' }}>% Externa</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tablaPlazos.map(row => (
-                  <tr key={row.plazo}>
-                    <td style={{ borderBottom: '1px solid #eee', padding: '0.22em 0.5em', color: '#222' }}>{row.plazo}</td>
-                    <td style={{ borderBottom: '1px solid #eee', padding: '0.22em 0.5em', color: ROJO, fontWeight: 600 }}>{row.porcentajeExterna}%</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <TablaPlazos filas={tablaPlazos} />
           </div>
           <span style={{ display: 'block', marginTop: '1.2em' }}>
             En plazos más largos, el patrón se <b>invierte</b>: tres de cada cuatro reales provienen del exterior, en donde se encuentran nuestros pares multilaterales.
@@ -158,27 +173,36 @@ export default function BrasilPage({ onBack, onNext }) {
       </InfoCard>
 
       <ChartColumn>
-        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: isMobile ? 12 : 24, marginBottom: 10 }}>
-          <Metrica label="Aprobación Prom. Anual" valor={promAprobUlt5} />
-          <Metrica label="Fonplata Prom. Anual" valor={promFonplata} />
-        </div>
-        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 18, justifyContent: 'center', width: '100%' }}>
-          <span style={{ color: ROJO, fontWeight: 600, fontSize: '1.01rem', letterSpacing: '0.01em' }}>Externo</span>
-          <span style={{ color: GRIS, fontWeight: 600, fontSize: '1.01rem', letterSpacing: '0.01em' }}>Interno</span>
+        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: isMobile ? 12 : 20, marginBottom: 8 }}>
+          <StatTile label="Aprobación externa · promedio anual" detalle={periodo} valor={promAprobUlt5} unidad="M USD" />
+          <StatTile label="FONPLATA · promedio anual" detalle={periodo} valor={promFonplata} unidad="M USD" acento />
         </div>
         <DataStatus loading={loading} error={error}>
-          <ChartArea minHeight={360} mobileHeight={560} align="top">
+          <ChartPanel
+            toolbar={<Leyenda items={LEYENDA} label="Clasificación de la deuda" />}
+            table={tabla}
+            minHeight={360}
+            mobileHeight={560}
+            align="top"
+          >
             {({ width, height }) => {
               const chartWidth = Math.min(width - ANCHO_ETIQUETA, 860);
-              const chartHeight = Math.min(Math.floor((height - 8) / 2), 380);
+              const chartHeight = Math.min(Math.floor((height - 12) / 2), 380);
+              const comunes = { width: chartWidth, height: chartHeight, highlightYear: anioResaltado, onHoverYear: setAnioResaltado };
               return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <GraficoConEtiqueta etiqueta="Plazo > 0 Años" data={datosGraf1} width={chartWidth} height={chartHeight} showXAxis={false} extendRefLinesDown />
-                  <GraficoConEtiqueta etiqueta="Plazo > 13 Años" data={datosGraf2} width={chartWidth} height={chartHeight} showXAxis showXAxisTicksOnly />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <StackedBarChart data={datosGraf1} titulo="Todos los plazos" showXAxis={false} {...comunes} />
+                    <div style={pillStyle}>Plazo &gt; 0 Años</div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                    <StackedBarChart data={datosGraf2} titulo="Plazo mayor a 13 años" showXAxis {...comunes} />
+                    <div style={pillStyle}>Plazo &gt; 13 Años</div>
+                  </div>
                 </div>
               );
             }}
-          </ChartArea>
+          </ChartPanel>
         </DataStatus>
       </ChartColumn>
     </SlidePage>

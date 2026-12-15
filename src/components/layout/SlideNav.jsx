@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { FaArrowUp } from 'react-icons/fa';
 import useWindowSize from '../../hooks/useWindowSize';
 import { ROJO } from '../../lib/config';
+import { useSlides } from './slides';
 
 // Tiempo que se deja al scroll suave antes de cambiar de diapositiva.
 const NAV_DELAY_MS = 1000;
@@ -24,6 +25,7 @@ const buttonStyle = {
  */
 export default function SlideNav({ onBack, onNext, top = [84, 100], bottom = [20, 100] }) {
   const { isMobile } = useWindowSize();
+  const { slides, index, goTo } = useSlides();
   const timer = useRef(null);
 
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -57,6 +59,27 @@ export default function SlideNav({ onBack, onNext, top = [84, 100], bottom = [20
         >
           <FaArrowUp style={{ fontSize: iconSize, color: ROJO }} />
         </button>
+      )}
+      {!isMobile && index >= 0 && (
+        <nav
+          aria-label="Diapositivas"
+          style={{ position: 'fixed', right: right + 13, top: '50%', transform: 'translateY(-50%)', zIndex: 2000 }}
+        >
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {slides.map((slide, i) => (
+              <li key={slide.path}>
+                <button
+                  type="button"
+                  className="punto-progreso"
+                  aria-current={i === index ? 'step' : undefined}
+                  aria-label={`${i + 1}. ${slide.titulo}`}
+                  title={`${i + 1}. ${slide.titulo}`}
+                  onClick={() => goTo(i)}
+                />
+              </li>
+            ))}
+          </ol>
+        </nav>
       )}
       {onNext && (
         <button

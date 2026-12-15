@@ -1,116 +1,138 @@
 import * as d3 from 'd3';
 import { useEffect, useRef } from 'react';
-import { CLUSTER_COLORS } from '../../data/clusters';
-import { escapeHtml } from '../../lib/format';
+import { CLUSTER_COLORS, CLUSTER_INSIGHTS } from '../../data/clusters';
+import { duracion, TINTA } from '../../lib/tema';
+import { estilizarEje, grillaHorizontal, grillaVertical, tituloEje } from './ejes';
+import { crearTooltip } from './tooltip';
 
-const MARGIN = { top: 30, right: 30, bottom: 50, left: 50 };
+const MARGIN = { top: 16, right: 18, bottom: 44, left: 52 };
+const RADIO_HOVER = 24;
 const colorCluster = c => CLUSTER_COLORS[c % CLUSTER_COLORS.length];
+const nombreCluster = c => CLUSTER_INSIGHTS.find(i => i.cluster === c)?.nombre ?? `Cluster ${c}`;
 
 /**
- * Dispersión PCA1 vs PCA2 coloreada por cluster. Usa el D3 del bundle: antes
- * se descargaba otra copia de D3 desde un CDN y, si fallaba, el gráfico no aparecía.
+ * Dispersión PCA1 vs PCA2 coloreada por cluster, con el contorno (envolvente
+ * convexa) de cada grupo. `resaltado` (número de cluster) atenúa los demás.
  */
-export default function ClusterScatter({ data, width = 650, height = 600 }) {
+export default function ClusterScatter({ data, width = 650, height = 600, resaltado = null }) {
   const ref = useRef(null);
+  const capas = useRef(null);
 
   useEffect(() => {
     const svg = d3.select(ref.current);
     svg.selectAll('*').remove();
     if (!data || data.length === 0) return undefined;
 
-    const w = width - MARGIN.left - MARGIN.right;
-    const h = height - MARGIN.top - MARGIN.bottom;
-    const x = d3.scaleLinear().domain(d3.extent(data, d => d.PCA1)).range([0, w]).nice();
-    const y = d3.scaleLinear().domain(d3.extent(data, d => d.PCA2)).range([h, 0]).nice();
+    const x = d3.scaleLinear().domain(d3.extent(data, d => d.PCA1)).nice().range([MARGIN.left, width - MARGIN.right]);
+    const y = d3.scaleLinear().domain(d3.extent(data, d => d.PCA2)).nice().range([height - MARGIN.bottom, MARGIN.top]);
 
-    svg.append('g')
-      .attr('transform', `translate(${MARGIN.left},${MARGIN.top + h})`)
-      .call(d3.axisBottom(x).ticks(8))
-      .call(g => g.selectAll('text').attr('font-size', 13));
-    svg.append('g')
-      .attr('transform', `translate(${MARGIN.left},${MARGIN.top})`)
-      .call(d3.axisLeft(y).ticks(8))
-      .call(g => g.selectAll('text').attr('font-size', 13));
-    svg.append('text')
-      .attr('x', MARGIN.left + w / 2)
-      .attr('y', MARGIN.top + h + 38)
-      .attr('text-anchor', 'middle')
-      .attr('fill', '#333')
-      .attr('font-size', 15)
-      .text('PCA 1');
-    svg.append('text')
-      .attr('x', MARGIN.left - 36)
-      .attr('y', MARGIN.top + h / 2)
-      .attr('text-anchor', 'middle')
-      .attr('fill', '#333')
-      .attr('font-size', 15)
-      .attr('transform', `rotate(-90,${MARGIN.left - 36},${MARGIN.top + h / 2})`)
-      .text('PCA 2');
+    grillaHorizontal(svg.append('g'), y, y.ticks(6), MARGIN.left, width - MARGIN.right);
+    grillaVertical(svg.append('g'), x, x.ticks(6), MARGIN.top, height - MARGIN.bottom);
+    estilizarEje(svg.append('g').attr('transform', `translate(0,${height - MARGIN.bottom + 8})`).call(d3.axisBottom(x).ticks(6).tickSize(0)));
+    estilizarEje(svg.append('g').attr('transform', `translate(${MARGIN.left - 8},0)`).call(d3.axisLeft(y).ticks(6).tickSize(0)));
+    tituloEje(svg, 'Componente principal 1', { x: (MARGIN.left + width - MARGIN.right) / 2, y: height - 6 });
+    tituloEje(svg, 'Componente principal 2', { x: 14, y: (MARGIN.top + height - MARGIN.bottom) / 2, rotar: true });
 
-    const tooltip = d3.select('body').append('div')
-      .attr('class', 'd3-tooltip-cluster')
-      .style('position', 'absolute')
-      .style('background', 'rgba(255,255,255,0.97)')
-      .style('border', '1.5px solid #c1121f')
-      .style('border-radius', '7px')
-      .style('padding', '10px 16px')
-      .style('font-size', '13px')
-      .style('pointer-events', 'none')
-      .style('z-index', 2000)
-      .style('color', '#222')
-      .style('display', 'none');
+    // Envolvente de cada cluster (fondo suave del color del grupo).
+    const grupos = d3.groups(data, d => d.cluster).sort((a, b) => a[0] - b[0]);
+    const hulls = svg.append('g')
+      .selectAll('path')
+      .data(grupos.map(([cluster, pts]) => ({ cluster, hull: d3.polygonHull(pts.map(p => [x(p.PCA1), y(p.PCA2)])) })).filter(g => g.hull))
+      .join('path')
+      .attr('d', g => `M${g.hull.join('L')}Z`)
+      .attr('fill', g => colorCluster(g.cluster))
+      .attr('fill-opacity', 0.07)
+      .attr('stroke', g => colorCluster(g.cluster))
+      .attr('stroke-opacity', 0.35)
+      .attr('stroke-width', 1)
+      .attr('stroke-linejoin', 'round');
 
-    // Al pasar el mouse se atenúan los otros clusters sin redibujar el SVG.
     const puntos = svg.append('g')
-      .attr('transform', `translate(${MARGIN.left},${MARGIN.top})`)
       .selectAll('circle')
       .data(data)
       .join('circle')
       .attr('cx', d => x(d.PCA1))
       .attr('cy', d => y(d.PCA2))
-      .attr('r', 8)
+      .attr('r', 0)
       .attr('fill', d => colorCluster(d.cluster))
-      .attr('stroke', '#222')
-      .attr('stroke-width', 1.2)
-      .attr('opacity', 0.85);
+      .attr('stroke', '#fff')
+      .attr('stroke-width', 1.5)
+      .attr('opacity', 0.9);
+    puntos.transition().duration(duracion(500)).delay((d, i) => duracion(i * 2)).attr('r', 5.5);
 
-    puntos
-      .on('mousemove', function onMove(event, d) {
-        puntos.attr('opacity', p => (p.cluster === d.cluster ? 1 : 0.2));
-        d3.select(this).attr('stroke-width', 3);
-        tooltip
-          .style('display', 'block')
-          .html(
-            `<b>${escapeHtml(d.nombre_acreedor)}</b><br/>` +
-            `<span style='color:#888'>Sector:</span> ${escapeHtml(d.sector)}<br/>` +
-            `<span style='color:#888'>Tipo ente:</span> ${escapeHtml(d.tipo_ente)}<br/>` +
-            `<span style='color:#888'>Tiempo préstamo:</span> ${d.tiempo_prestamo.toFixed(2)}<br/>` +
-            `<span style='color:#888'>USD:</span> $${d.valor_usd.toLocaleString('es-ES', { maximumFractionDigits: 0 })}`,
-          )
-          .style('left', `${event.pageX + 18}px`)
-          .style('top', `${event.pageY - 24}px`);
+    const tooltip = crearTooltip();
+    const delaunay = d3.Delaunay.from(data, d => x(d.PCA1), d => y(d.PCA2));
+    let activo = null;
+    capas.current = { puntos, hulls };
+
+    const hit = svg.append('rect')
+      .attr('x', MARGIN.left).attr('y', MARGIN.top)
+      .attr('width', width - MARGIN.left - MARGIN.right).attr('height', height - MARGIN.top - MARGIN.bottom)
+      .attr('fill', 'transparent');
+    hit
+      .on('pointermove', event => {
+        const [mx, my] = d3.pointer(event);
+        const d = data[delaunay.find(mx, my)];
+        if (!d || Math.hypot(x(d.PCA1) - mx, y(d.PCA2) - my) > RADIO_HOVER) {
+          if (activo) d3.select(activo).attr('r', 5.5).attr('stroke', '#fff');
+          activo = null;
+          capas.current?.aplicar(null);
+          tooltip.hide();
+          return;
+        }
+        const nodo = puntos.filter(p => p === d).node();
+        if (nodo !== activo) {
+          if (activo) d3.select(activo).attr('r', 5.5).attr('stroke', '#fff');
+          activo = nodo;
+          d3.select(nodo).raise().attr('r', 8).attr('stroke', TINTA.primaria);
+          capas.current?.aplicar(d.cluster);
+        }
+        tooltip.show({
+          x: event.clientX,
+          y: event.clientY,
+          titulo: d.nombre_acreedor,
+          subtitulo: `Cluster ${d.cluster} · ${nombreCluster(d.cluster)}`,
+          filas: [
+            { color: colorCluster(d.cluster), forma: 'circle', valor: `${(d.valor_usd / 1e6).toLocaleString('es-ES', { maximumFractionDigits: 1 })} M USD`, etiqueta: 'Monto' },
+            { valor: `${d.tiempo_prestamo.toLocaleString('es-ES', { maximumFractionDigits: 1 })} años`, etiqueta: 'Plazo' },
+            { valor: d.tipo_ente === 'Estado' ? 'Estado' : 'Municipio', etiqueta: 'Deudor' },
+            { valor: d.sector, etiqueta: 'Sector' },
+          ],
+        });
       })
-      .on('mouseleave', function onLeave() {
-        puntos.attr('opacity', 0.85);
-        d3.select(this).attr('stroke-width', 1.2);
-        tooltip.style('display', 'none');
+      .on('pointerleave', () => {
+        if (activo) d3.select(activo).attr('r', 5.5).attr('stroke', '#fff');
+        activo = null;
+        capas.current?.aplicar(null);
+        tooltip.hide();
       });
 
-    const clusters = [...new Set(data.map(d => d.cluster))].sort(d3.ascending);
-    svg.append('g')
-      .attr('transform', `translate(${MARGIN.left + 10},${MARGIN.top + 10})`)
-      .selectAll('g')
-      .data(clusters)
-      .join('g')
-      .attr('transform', (d, i) => `translate(0,${i * 26})`)
-      .each(function addItem(d) {
-        const item = d3.select(this);
-        item.append('rect').attr('width', 18).attr('height', 18).attr('fill', colorCluster(d)).attr('stroke', '#222');
-        item.append('text').attr('x', 26).attr('y', 13).attr('font-size', 14).attr('fill', '#222').text(`Cluster ${d}`);
-      });
-
-    return () => tooltip.remove();
+    return () => {
+      tooltip.destroy();
+      capas.current = null;
+    };
   }, [data, width, height]);
 
-  return <svg ref={ref} width={width} height={height} style={{ display: 'block' }} />;
+  // Resaltado de un cluster (desde la leyenda o el hover) sin redibujar.
+  useEffect(() => {
+    if (!capas.current) return;
+    const aplicar = c => {
+      const foco = c ?? resaltado;
+      capas.current.puntos.attr('opacity', d => (foco == null || d.cluster === foco ? 0.9 : 0.12));
+      capas.current.hulls.attr('fill-opacity', g => (foco == null ? 0.07 : g.cluster === foco ? 0.14 : 0.02));
+    };
+    capas.current.aplicar = aplicar;
+    aplicar(null);
+  }, [resaltado, data, width, height]);
+
+  return (
+    <svg
+      ref={ref}
+      width={width}
+      height={height}
+      role="img"
+      aria-label={`${data.length} operaciones agrupadas en ${new Set(data.map(d => d.cluster)).size} clusters según sus dos componentes principales. La pestaña Insights resume cada grupo.`}
+      style={{ display: 'block' }}
+    />
+  );
 }

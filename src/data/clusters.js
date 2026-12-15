@@ -180,8 +180,9 @@ export const CLUSTERS_DATA = [
   {"PCA1": -0.7765733494160381, "PCA2": -1.384315349620331, "cluster": 0, "nombre_acreedor": "FONPLATA", "sector": "Other", "tiempo_prestamo": 15.00068446269678, "tipo_ente": "Município", "valor_usd": 30000000.0}
 ];
 
-// Color de cada cluster (índice = número de cluster).
-export const CLUSTER_COLORS = ['#c1121f', '#003049', '#ffb703'];
+// Color de cada cluster (índice = número de cluster). Rojo, amarillo y azul de
+// la paleta validada: se distinguen entre sí también con daltonismo.
+export const CLUSTER_COLORS = ['#c1121f', '#f2a600', '#257de0'];
 
 // Resumen de cada cluster para la tabla de Insights.
 export const CLUSTER_INSIGHTS = [
@@ -198,7 +199,7 @@ export const CLUSTER_INSIGHTS = [
   },
   {
     cluster: 1,
-    color: '#003049',
+    color: '#f2a600',
     nombre: 'Crédito Municipal Tradicional',
     monto: '3,5 millones',
     plazo: '21,3',
@@ -209,7 +210,7 @@ export const CLUSTER_INSIGHTS = [
   },
   {
     cluster: 2,
-    color: '#ffb703',
+    color: '#257de0',
     nombre: 'Mega-Proyectos Estatales',
     monto: '74,3 millones',
     plazo: '25,4',

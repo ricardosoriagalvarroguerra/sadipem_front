@@ -1,25 +1,16 @@
 import * as d3 from 'd3';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { COLOR_FINANCIADOR, nombreFinanciadorCorto } from '../../lib/acreedores';
-import { escapeHtml, formatMillones, normalizarNombre } from '../../lib/format';
+import { nombreFinanciadorCorto, normalizaAcreedor } from '../../lib/acreedores';
+import { normalizarNombre } from '../../lib/format';
 import { loadGeoJson, RUTAS_MUNICIPIOS } from '../../lib/geo';
+import { CATEGORICAS, COLOR_ACREEDOR, duracion, fmtM, fmtUsdM, GRIS_OTROS, RAMPA_ROJA, SIN_DATO, TINTA } from '../../lib/tema';
+import Leyenda from '../ui/Leyenda';
+import { centroDe, crearTooltip } from './tooltip';
 
 const URL_ESTADOS = '/geojson/Estados/br_states.json';
-const SIN_DATO = '#d3d3d3';
+const ORDEN_ACREEDORES = ['FONPLATA', 'BID', 'CAF', 'Caixa'];
 
-// Escala de colores del modo Montos.
-const COLORES_MONTOS = ['#ffe5e5', '#ffb3b3', '#ff6666', '#ff1a1a', '#b30000'];
-// Colores para financiadores sin color fijo.
-const COLORES_FINANCIADOR = [
-  '#c1121f', '#ffb703', '#003049', '#0466c8', '#008000', '#ff7d00', '#a020f0',
-  '#e377c2', '#7f7f7f', '#bcbd22', '#17becf', '#4daf4a', '#984ea3', '#e41a1c', '#377eb8',
-];
-const COLORES_SECTOR = [
-  '#4b5563', '#2563eb', '#059669', '#b45309', '#64748b', '#334155', '#7c3aed', '#be185d',
-  '#0e7490', '#a16207', '#365314', '#78350f', '#0369a1', '#52525b', '#a21caf',
-];
-
-/** Índice nombre normalizado → registro (gana el primero, como el `find` original). */
+/** Índice nombre normalizado → registro (gana el primero). */
 function indexarPorEnte(registros) {
   const index = new Map();
   for (const r of registros) {
@@ -29,104 +20,38 @@ function indexarPorEnte(registros) {
   return index;
 }
 
-/** Asigna colores por orden de aparición: fijos para los conocidos, paleta para el resto. */
-function construirColores(valoresEnte) {
-  const financiadores = [...new Set(valoresEnte.flatMap(v => (v.top_financiadores || []).map(f => nombreFinanciadorCorto(f.nombre_acreedor))))];
-  const fijos = new Set(Object.values(COLOR_FINANCIADOR));
-  const disponibles = COLORES_FINANCIADOR.filter(c => !fijos.has(c));
-  const colorFinMap = {};
-  let idx = 0;
-  for (const f of financiadores) {
-    colorFinMap[f] = COLOR_FINANCIADOR[f] || disponibles[idx++ % disponibles.length];
-  }
-
-  const sectores = [...new Set(valoresEnte.flatMap(v => (v.top_sectores || []).map(s => s.sector)))];
-  const colorSectorMap = {};
-  sectores.forEach((s, i) => { colorSectorMap[s] = COLORES_SECTOR[i % COLORES_SECTOR.length]; });
-
-  return { colorFinMap, colorSectorMap };
+/** Nombre a mostrar y categoría de color de un financiador. */
+function financiador(nombre) {
+  const corto = normalizaAcreedor(nombre);
+  return {
+    nombre: corto || nombreFinanciadorCorto(nombre),
+    categoria: COLOR_ACREEDOR[corto] ? corto : 'Otros',
+  };
 }
 
-function tooltipHtml(nombre, mapaTipo, { totalUSD, registro, colorFinMap, colorSectorMap }) {
-  let html = `<b>${escapeHtml(nombre)}</b><br/>`;
-  if (mapaTipo === 'montos') {
-    if (totalUSD != null) html += `Total USD: $${formatMillones(totalUSD)}M`;
-  } else if (mapaTipo === 'financiador') {
-    if (registro?.top_financiadores?.length) {
-      html += '<b>Top 5 Financiadores:</b><br/>';
-      registro.top_financiadores.slice(0, 5).sort((a, b) => b.total_usd - a.total_usd).forEach(f => {
-        const corto = nombreFinanciadorCorto(f.nombre_acreedor);
-        html += `<span style='color:${colorFinMap[corto]};font-weight:600'>${escapeHtml(corto)}</span>: $${formatMillones(f.total_usd)}M<br/>`;
-      });
-    } else {
-      html += 'Sin datos de financiadores';
-    }
-  } else if (mapaTipo === 'sectores') {
-    if (registro?.top_sectores?.length) {
-      html += '<b>Top 5 Sectores:</b><br/>';
-      registro.top_sectores.slice(0, 5).sort((a, b) => b.total_usd - a.total_usd).forEach(s => {
-        html += `<span style='color:${colorSectorMap[s.sector]};font-weight:600'>${escapeHtml(s.sector)}</span>: $${formatMillones(s.total_usd)}M<br/>`;
-      });
-    } else {
-      html += 'Sin datos de sectores';
-    }
-  }
-  return html;
-}
-
-const legendBoxStyle = {
-  position: 'absolute', bottom: 6, left: 18, background: 'rgba(255,255,255,0.95)', borderRadius: 8,
-  boxShadow: '0 2px 8px #0001', padding: '4px 14px', zIndex: 20, display: 'flex', flexDirection: 'column',
-  alignItems: 'flex-start', fontSize: 13,
-};
-
-function LeyendaMontos({ min, max }) {
-  const fmt = v => (v !== null ? v.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '');
-  return (
-    <div style={legendBoxStyle}>
-      <div style={{ fontWeight: 600, marginBottom: 2, color: '#111' }}>Escala Montos (USD millones)</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
-        {COLORES_MONTOS.map((c, i) => (
-          <div key={c} style={{ width: 32, height: 9, background: c, borderRadius: 2, border: '1px solid #ccc', marginRight: i < COLORES_MONTOS.length - 1 ? 2 : 0 }} />
-        ))}
-      </div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', width: COLORES_MONTOS.length * 32 + (COLORES_MONTOS.length - 1) * 2, marginTop: 1 }}>
-        <span style={{ color: '#444' }}>{fmt(min)}</span>
-        <span style={{ color: '#444' }}>{fmt(max)}</span>
-      </div>
-    </div>
-  );
-}
-
-function LeyendaColores({ titulo, colores }) {
-  const items = Object.keys(colores);
-  if (items.length === 0) return null;
-  return (
-    <div style={{ ...legendBoxStyle, maxWidth: 220 }}>
-      <div style={{ fontWeight: 600, marginBottom: 2, color: '#111' }}>{titulo}</div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 2, maxHeight: 120, overflowY: 'auto' }}>
-        {items.map(item => (
-          <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 7, marginBottom: 1 }}>
-            <span style={{ display: 'inline-block', width: 18, height: 10, background: colores[item], borderRadius: 2, border: '1px solid #ccc' }} />
-            <span style={{ color: '#333', fontSize: 13, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: 160 }}>{item}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function LeyendaMontos({ colorScale, onHover }) {
+  const [min, max] = colorScale.domain();
+  const cortes = [min, ...colorScale.thresholds(), max];
+  const items = RAMPA_ROJA.map((color, i) => ({
+    key: i,
+    color,
+    forma: 'rect',
+    label: `${fmtM(cortes[i] / 1e6)} – ${fmtM(cortes[i + 1] / 1e6)}`,
+  }));
+  return <Leyenda items={items} onHover={onHover} label="Monto aprobado (USD)" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }} />;
 }
 
 /**
- * Mapa de Brasil por estado (clic para ver sus municipios), coloreado por
- * monto, financiador principal o sector principal según `mapaTipo`.
+ * Mapa de Brasil por estado (clic o Enter para ver sus municipios) coloreado
+ * por monto, financiador principal o sector principal según `mapaTipo`.
+ * `estado` y `onEstadoChange` controlan el nivel (null = Brasil).
  */
-export default function MapaBrasil({ width = 600, height = 400, valoresEnte = [], mapaTipo = 'montos' }) {
+export default function MapaBrasil({ width = 600, height = 400, valoresEnte = [], mapaTipo = 'montos', estado, onEstadoChange }) {
   const svgRef = useRef(null);
-  const tooltipRef = useRef(null);
   const [estadosGeo, setEstadosGeo] = useState(null);
-  const [estadoSeleccionado, setEstadoSeleccionado] = useState(null);
   const [municipiosCargados, setMunicipiosCargados] = useState(null);
-  const municipiosGeo = estadoSeleccionado && municipiosCargados?.id === estadoSeleccionado.id ? municipiosCargados.geojson : null;
+  const [resaltado, setResaltado] = useState(null);
+  const municipiosGeo = estado && municipiosCargados?.id === estado.id ? municipiosCargados.geojson : null;
 
   useEffect(() => {
     let active = true;
@@ -135,124 +60,201 @@ export default function MapaBrasil({ width = 600, height = 400, valoresEnte = []
   }, []);
 
   useEffect(() => {
-    if (!estadoSeleccionado) return undefined;
+    if (!estado) return undefined;
     let active = true;
-    const { id } = estadoSeleccionado;
-    loadGeoJson(RUTAS_MUNICIPIOS[id]).then(
-      geojson => active && setMunicipiosCargados({ id, geojson }),
-      err => console.error(`No se pudo cargar el mapa de municipios de ${id}`, err),
+    loadGeoJson(RUTAS_MUNICIPIOS[estado.id]).then(
+      geojson => active && setMunicipiosCargados({ id: estado.id, geojson }),
+      err => console.error(`No se pudo cargar el mapa de municipios de ${estado.id}`, err),
     );
     return () => { active = false; };
-  }, [estadoSeleccionado]);
+  }, [estado]);
 
-  // Búsquedas y colores derivados de los datos: se calculan una vez por respuesta.
-  const { indexTodos, indexConGarantia, colorFinMap, colorSectorMap, dominioEstados } = useMemo(() => {
+  // Escape vuelve a Brasil.
+  useEffect(() => {
+    if (!estado) return undefined;
+    const onKey = e => { if (e.key === 'Escape') onEstadoChange(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [estado, onEstadoChange]);
+
+  const { indexTodos, indexConGarantia, sectoresTop, dominioEstados } = useMemo(() => {
     const totales = valoresEnte.map(v => v.total_usd).filter(v => v != null);
+    const conteoSectores = d3.rollups(valoresEnte.filter(v => v.top_sectores?.length), v => v.length, v => v.top_sectores[0].sector)
+      .sort((a, b) => b[1] - a[1]);
     return {
       indexTodos: indexarPorEnte(valoresEnte),
       indexConGarantia: indexarPorEnte(valoresEnte.filter(v => v.garantia_soberana === 'Si')),
-      ...construirColores(valoresEnte),
+      sectoresTop: conteoSectores.slice(0, CATEGORICAS.length).map(([s]) => s),
       dominioEstados: [d3.min(totales), d3.max(totales)],
     };
   }, [valoresEnte]);
 
-  const dominioMunicipios = useMemo(() => {
-    if (!municipiosGeo) return [undefined, undefined];
+  const geo = estado ? municipiosGeo : estadosGeo;
+  const esEstados = !estado;
+  const nombreDe = useMemo(() => (esEstados ? d => d.properties?.Estado : d => d.properties?.name), [esEstados]);
+
+  const dominio = useMemo(() => {
+    if (esEstados || !municipiosGeo) return dominioEstados;
     const valores = municipiosGeo.features
       .map(f => indexConGarantia.get(normalizarNombre(f.properties?.name))?.total_usd)
       .filter(v => v != null);
     return [d3.min(valores), d3.max(valores)];
-  }, [municipiosGeo, indexConGarantia]);
+  }, [esEstados, municipiosGeo, dominioEstados, indexConGarantia]);
 
-  const [minUSD, maxUSD] = municipiosGeo ? dominioMunicipios : dominioEstados;
+  const colorScale = useMemo(
+    () => d3.scaleQuantize().domain([dominio[0] || 0, dominio[1] || 1]).range(RAMPA_ROJA),
+    [dominio],
+  );
 
-  useEffect(() => {
-    const svg = d3.select(svgRef.current);
-    svg.selectAll('*').remove();
-    const geo = estadoSeleccionado ? municipiosGeo : estadosGeo;
-    if (!geo) return undefined;
-
-    const esEstados = !estadoSeleccionado;
-    const getTotalUSD = nombre => indexConGarantia.get(normalizarNombre(nombre))?.total_usd ?? null;
-    const nombreDe = d => (esEstados ? d.properties?.Estado : d.properties?.name);
-    const colorScale = d3.scaleQuantize().domain([minUSD || 0, maxUSD || 1]).range(COLORES_MONTOS);
-    const tooltip = d3.select(tooltipRef.current);
-    const container = svgRef.current.parentElement;
-    const strokeWidth = esEstados ? 1.2 : 0.7;
-
-    function colorDe(nombre) {
+  // Categoría (para colorear y resaltar desde la leyenda) y color de cada área.
+  const clasificar = useMemo(() => {
+    const totalDe = nombre => indexConGarantia.get(normalizarNombre(nombre))?.total_usd ?? null;
+    return nombre => {
+      const total = totalDe(nombre);
+      if (total == null) return { categoria: null, color: SIN_DATO, total };
       if (mapaTipo === 'montos') {
-        const total = getTotalUSD(nombre);
-        return total != null ? colorScale(total) : SIN_DATO;
+        const color = colorScale(total);
+        return { categoria: RAMPA_ROJA.indexOf(color), color, total };
       }
       const registro = indexTodos.get(normalizarNombre(nombre));
       if (mapaTipo === 'financiador') {
         const principal = registro?.top_financiadores?.[0];
-        return (principal && colorFinMap[nombreFinanciadorCorto(principal.nombre_acreedor)]) || SIN_DATO;
+        if (!principal) return { categoria: null, color: SIN_DATO, total };
+        const { categoria } = financiador(principal.nombre_acreedor);
+        return { categoria, color: COLOR_ACREEDOR[categoria] || GRIS_OTROS, total };
       }
-      if (mapaTipo === 'sectores') {
-        const principal = registro?.top_sectores?.[0];
-        return (principal && colorSectorMap[principal.sector]) || SIN_DATO;
-      }
-      return SIN_DATO;
-    }
+      const sector = registro?.top_sectores?.[0]?.sector;
+      if (!sector) return { categoria: null, color: SIN_DATO, total };
+      const idx = sectoresTop.indexOf(sector);
+      return { categoria: idx >= 0 ? sector : 'Otros', color: idx >= 0 ? CATEGORICAS[idx] : GRIS_OTROS, total };
+    };
+  }, [mapaTipo, colorScale, indexTodos, indexConGarantia, sectoresTop]);
 
-    const projection = d3.geoMercator().fitSize([width, height], geo);
-    const paths = svg.selectAll('path')
+  // Ítems de la leyenda categórica: solo las categorías que aparecen en este nivel.
+  const leyendaCategorias = useMemo(() => {
+    if (!geo || mapaTipo === 'montos') return [];
+    const presentes = new Map();
+    for (const f of geo.features) {
+      const { categoria } = clasificar(nombreDe(f));
+      if (categoria) presentes.set(categoria, (presentes.get(categoria) || 0) + 1);
+    }
+    const orden = mapaTipo === 'financiador' ? ORDEN_ACREEDORES : sectoresTop;
+    const colores = mapaTipo === 'financiador' ? COLOR_ACREEDOR : Object.fromEntries(sectoresTop.map((s, i) => [s, CATEGORICAS[i]]));
+    const items = orden.filter(k => presentes.has(k)).map(k => ({ key: k, label: k, color: colores[k], forma: 'rect' }));
+    if (presentes.has('Otros')) items.push({ key: 'Otros', label: mapaTipo === 'financiador' ? 'Otros financiadores' : 'Otros sectores', color: GRIS_OTROS, forma: 'rect' });
+    return items;
+  }, [geo, mapaTipo, clasificar, nombreDe, sectoresTop]);
+
+  useEffect(() => {
+    const svg = d3.select(svgRef.current);
+    svg.selectAll('*').remove();
+    if (!geo) return undefined;
+
+    const tooltip = crearTooltip();
+    const projection = d3.geoMercator().fitExtent([[4, 4], [width - 4, height - 4]], geo);
+    const strokeBase = esEstados ? 0.8 : 0.35;
+    const capa = svg.append('g').attr('opacity', esEstados ? 1 : 0);
+    if (!esEstados) capa.transition().duration(duracion(350)).attr('opacity', 1);
+
+    const areas = capa.selectAll('path')
       .data(geo.features)
       .join('path')
+      .attr('class', 'area-mapa')
       .attr('d', d3.geoPath().projection(projection))
-      .attr('fill', d => colorDe(nombreDe(d)))
-      .attr('stroke', '#000')
-      .attr('stroke-width', strokeWidth)
-      .attr('opacity', d => (getTotalUSD(nombreDe(d)) != null ? 1 : 0.12))
-      .on('mousemove', function onMove(event, d) {
-        const rect = container.getBoundingClientRect();
-        const nombre = nombreDe(d);
-        tooltip
-          .style('display', 'block')
-          .style('left', `${event.clientX - rect.left + 16}px`)
-          .style('top', `${event.clientY - rect.top - 24}px`)
-          .html(tooltipHtml(nombre, mapaTipo, {
-            totalUSD: getTotalUSD(nombre),
-            registro: indexTodos.get(normalizarNombre(nombre)),
-            colorFinMap,
-            colorSectorMap,
-          }));
-        d3.select(this).attr('stroke-width', esEstados ? 3 : 2);
-      })
-      .on('mouseleave', function onLeave() {
-        tooltip.style('display', 'none');
-        d3.select(this).attr('stroke-width', strokeWidth);
-      });
+      .attr('fill', d => clasificar(nombreDe(d)).color)
+      .attr('stroke', '#fff')
+      .attr('stroke-width', strokeBase)
+      .attr('stroke-linejoin', 'round');
 
-    if (esEstados) {
-      paths
-        .style('cursor', 'pointer')
-        .on('click', (event, d) => {
-          if (RUTAS_MUNICIPIOS[d.id]) setEstadoSeleccionado({ id: d.id, nombre: d.properties?.Estado || d.id });
+    function contenido(d) {
+      const nombre = nombreDe(d);
+      const { total } = clasificar(nombre);
+      const registro = indexTodos.get(normalizarNombre(nombre));
+      const filas = [{ valor: total != null ? fmtUsdM(total) : 'Sin operaciones', etiqueta: total != null ? 'Monto aprobado' : '' }];
+      if (mapaTipo === 'financiador' && registro?.top_financiadores?.length) {
+        [...registro.top_financiadores].sort((a, b) => b.total_usd - a.total_usd).slice(0, 5).forEach(f => {
+          const fin = financiador(f.nombre_acreedor);
+          filas.push({ color: COLOR_ACREEDOR[fin.categoria] || GRIS_OTROS, forma: 'rect', valor: fmtUsdM(f.total_usd), etiqueta: fin.nombre });
         });
+      }
+      if (mapaTipo === 'sectores' && registro?.top_sectores?.length) {
+        [...registro.top_sectores].sort((a, b) => b.total_usd - a.total_usd).slice(0, 5).forEach(s => {
+          const idx = sectoresTop.indexOf(s.sector);
+          filas.push({ color: idx >= 0 ? CATEGORICAS[idx] : GRIS_OTROS, forma: 'rect', valor: fmtUsdM(s.total_usd), etiqueta: s.sector });
+        });
+      }
+      return {
+        titulo: nombre,
+        subtitulo: esEstados ? 'Estado · clic para ver sus municipios' : `Municipio · ${estado.nombre}`,
+        filas,
+      };
     }
 
-    return () => { tooltip.style('display', 'none'); };
-  }, [estadosGeo, municipiosGeo, estadoSeleccionado, width, height, mapaTipo, indexTodos, indexConGarantia, colorFinMap, colorSectorMap, minUSD, maxUSD]);
+    function entrar(event, d) {
+      d3.select(this).raise().attr('stroke', TINTA.primaria).attr('stroke-width', esEstados ? 1.8 : 1.2);
+      const punto = event?.clientX != null ? { x: event.clientX, y: event.clientY } : centroDe(this);
+      tooltip.show({ ...punto, ...contenido(d) });
+    }
+    function salir() {
+      d3.select(this).attr('stroke', '#fff').attr('stroke-width', strokeBase);
+      tooltip.hide();
+    }
+    areas.on('pointermove', entrar).on('pointerleave', salir);
+
+    if (esEstados) {
+      const abrir = d => { if (RUTAS_MUNICIPIOS[d.id]) onEstadoChange({ id: d.id, nombre: d.properties?.Estado || d.id }); };
+      areas
+        .style('cursor', 'pointer')
+        .attr('tabindex', 0)
+        .attr('role', 'button')
+        .attr('class', 'area-mapa foco-grafico')
+        .attr('aria-label', d => {
+          const { total } = clasificar(nombreDe(d));
+          return `${nombreDe(d)}: ${total != null ? fmtUsdM(total) : 'sin operaciones'}. Enter para ver sus municipios`;
+        })
+        .on('click', (event, d) => { tooltip.hide(); abrir(d); })
+        .on('keydown', (event, d) => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); tooltip.hide(); abrir(d); }
+        })
+        .on('focus', entrar)
+        .on('blur', salir);
+    }
+
+    return () => tooltip.destroy();
+  }, [geo, esEstados, estado, nombreDe, width, height, clasificar, indexTodos, mapaTipo, sectoresTop, onEstadoChange]);
+
+  // Resaltado desde la leyenda: atenúa las áreas de otras categorías.
+  useEffect(() => {
+    d3.select(svgRef.current).selectAll('path.area-mapa')
+      .transition('resaltado').duration(duracion(150))
+      .attr('opacity', d => (resaltado == null || clasificar(nombreDe(d)).categoria === resaltado ? 1 : 0.22));
+  }, [resaltado, clasificar, nombreDe, geo]);
 
   return (
     <div style={{ position: 'relative', width, height }}>
-      {mapaTipo === 'montos' && <LeyendaMontos min={minUSD ? minUSD / 1e6 : 0} max={maxUSD ? maxUSD / 1e6 : 0} />}
-      {mapaTipo === 'financiador' && <LeyendaColores titulo="Financiador principal" colores={colorFinMap} />}
-      {mapaTipo === 'sectores' && <LeyendaColores titulo="Sector principal" colores={colorSectorMap} />}
-      <svg ref={svgRef} width={width} height={height} style={{ display: 'block' }} />
-      <div ref={tooltipRef} style={{ position: 'absolute', pointerEvents: 'none', display: 'none', background: '#fff', color: '#111', borderRadius: 6, padding: '7px 14px', fontSize: 12, zIndex: 1000, minWidth: 60, boxShadow: '0 2px 8px #0002', fontWeight: 500, border: '1px solid #bbb' }} />
-      {estadoSeleccionado && (
-        <button
-          type="button"
-          onClick={() => setEstadoSeleccionado(null)}
-          style={{ position: 'absolute', top: 16, left: 16, zIndex: 10, background: '#fff', color: '#c1121f', border: '1px solid #c1121f', borderRadius: 6, padding: '6px 18px', fontWeight: 600, cursor: 'pointer', fontSize: 15, boxShadow: '0 2px 8px #0001' }}
-        >
-          Estados
-        </button>
+      <svg ref={svgRef} width={width} height={height} role="group" aria-label={estado ? `Municipios de ${estado.nombre}` : 'Estados de Brasil'} style={{ display: 'block' }} />
+      {estado && (
+        <nav aria-label="Nivel del mapa" style={{ position: 'absolute', top: 4, left: 4, display: 'flex', alignItems: 'center', gap: 6, fontSize: 14, background: 'rgba(255,255,255,0.92)', borderRadius: 8, padding: '4px 10px', boxShadow: '0 1px 6px rgba(0,0,0,0.08)' }}>
+          <button type="button" onClick={() => onEstadoChange(null)} style={{ font: 'inherit', fontWeight: 600, color: '#c1121f', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
+            Brasil
+          </button>
+          <span aria-hidden="true" style={{ color: TINTA.secundaria }}>›</span>
+          <span aria-current="page" style={{ color: TINTA.primaria, fontWeight: 600 }}>{estado.nombre}</span>
+          {!municipiosGeo && <span style={{ color: TINTA.secundaria }}>cargando…</span>}
+        </nav>
       )}
+      <div style={{ position: 'absolute', bottom: 4, left: 4, background: 'rgba(255,255,255,0.94)', borderRadius: 8, boxShadow: '0 1px 6px rgba(0,0,0,0.08)', padding: '8px 12px', maxWidth: 260 }}>
+        <div style={{ fontSize: 12, fontWeight: 600, color: TINTA.primaria, marginBottom: 4 }}>
+          {mapaTipo === 'montos' ? 'Monto aprobado (USD)' : mapaTipo === 'financiador' ? 'Financiador principal' : 'Sector principal'}
+        </div>
+        {mapaTipo === 'montos'
+          ? <LeyendaMontos colorScale={colorScale} onHover={setResaltado} />
+          : <Leyenda items={leyendaCategorias} onHover={setResaltado} label="Categorías del mapa" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 2 }} />}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: TINTA.secundaria, marginTop: 4 }}>
+          <span aria-hidden="true" style={{ width: 12, height: 12, borderRadius: 3, background: SIN_DATO, display: 'inline-block' }} />
+          Sin operaciones
+        </div>
+      </div>
     </div>
   );
 }

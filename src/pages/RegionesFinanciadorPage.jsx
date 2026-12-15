@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import MapaBrasil from '../components/charts/MapaBrasil';
-import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartColumn, ChartPanel, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
 import { useValoresEnte } from '../hooks/useApi';
+import { nombreFinanciadorCorto, normalizaAcreedor } from '../lib/acreedores';
 import { ROJO } from '../lib/config';
+import { fmtUsdM } from '../lib/tema';
 
 const MODOS = [
   { value: 'montos', label: 'Montos' },
@@ -35,6 +37,14 @@ const TEXTOS = {
   ),
 };
 
+const COLUMNAS = [
+  { key: 'ente', label: 'Ente' },
+  { key: 'tipo', label: 'Tipo' },
+  { key: 'total', label: 'Monto aprobado', numeric: true, format: v => (v == null ? '—' : fmtUsdM(v)) },
+  { key: 'financiador', label: 'Financiador principal' },
+  { key: 'sector', label: 'Sector principal' },
+];
+
 function botonModoStyle(activo) {
   return {
     background: activo ? ROJO : '#fff',
@@ -53,6 +63,23 @@ function botonModoStyle(activo) {
 export default function RegionesFinanciadorPage({ onBack, onNext }) {
   const [mapaTipo, setMapaTipo] = useState('montos');
   const { data: valoresEnte, loading, error } = useValoresEnte();
+  const [estado, setEstado] = useState(null);
+  const tabla = useMemo(() => ({
+    caption: 'Operaciones con garantía soberana y plazo mayor a 14 años, 2019–2024',
+    columns: COLUMNAS,
+    initialSort: { key: 'total', dir: 'desc' },
+    rows: valoresEnte.map((v, i) => {
+      const fin = v.top_financiadores?.[0]?.nombre_acreedor;
+      return {
+        id: `${v.ente}-${i}`,
+        ente: v.ente,
+        tipo: v.tipo_ente === 'Estado' ? 'Estado' : 'Municipio',
+        total: v.total_usd,
+        financiador: fin ? normalizaAcreedor(fin) || nombreFinanciadorCorto(fin) : '—',
+        sector: v.top_sectores?.[0]?.sector || '—',
+      };
+    }),
+  }), [valoresEnte]);
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
@@ -75,13 +102,20 @@ export default function RegionesFinanciadorPage({ onBack, onNext }) {
 
       <ChartColumn>
         <DataStatus loading={loading} error={error}>
-          <ChartArea minHeight={420} mobileHeight={480}>
+          <ChartPanel table={tabla} minHeight={420} mobileHeight={480}>
             {({ width, height }) => (
               // Brasil es casi cuadrado: el mapa no pasa de 1,1× su alto, así la
               // leyenda queda pegada al mapa y no en una esquina vacía.
-              <MapaBrasil width={Math.min(width, 1100, Math.round(height * 1.1))} height={Math.min(height, 900)} valoresEnte={valoresEnte} mapaTipo={mapaTipo} />
+              <MapaBrasil
+                width={Math.min(width, 1100, Math.round(height * 1.1))}
+                height={Math.min(height, 900)}
+                valoresEnte={valoresEnte}
+                mapaTipo={mapaTipo}
+                estado={estado}
+                onEstadoChange={setEstado}
+              />
             )}
-          </ChartArea>
+          </ChartPanel>
         </DataStatus>
       </ChartColumn>
     </SlidePage>

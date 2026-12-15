@@ -1,16 +1,25 @@
 import { Fragment, useState } from 'react';
 import ClusterScatter from '../components/charts/ClusterScatter';
 import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import Leyenda from '../components/ui/Leyenda';
 import Tabs from '../components/ui/Tabs';
-import { CLUSTER_INSIGHTS, CLUSTERS_DATA } from '../data/clusters';
+import { CLUSTER_COLORS, CLUSTER_INSIGHTS, CLUSTERS_DATA } from '../data/clusters';
+import { TINTA } from '../lib/tema';
 
 const VISTAS = [
   { value: 'clusters', label: 'Clusters' },
   { value: 'insights', label: 'Insights' },
 ];
 
-const thStyle = { textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 };
-const tdStyle = { padding: '8px 6px', fontWeight: 400 };
+const LEYENDA = CLUSTER_INSIGHTS.map(c => ({
+  key: c.cluster,
+  label: `${c.cluster} · ${c.nombre}`,
+  color: CLUSTER_COLORS[c.cluster],
+  forma: 'circle',
+}));
+
+const thStyle = { textAlign: 'left', padding: '10px 10px', fontWeight: 600, color: TINTA.primaria, fontSize: 12, borderBottom: '1px solid #c2c2c2', position: 'sticky', top: 0, background: '#fff', verticalAlign: 'bottom' };
+const tdStyle = { padding: '10px 10px', fontWeight: 400, color: TINTA.primaria, verticalAlign: 'top', borderBottom: '1px solid #ededed' };
 
 /** Varias líneas en una celda, separadas por saltos de línea. */
 function Lineas({ items }) {
@@ -24,27 +33,30 @@ function Lineas({ items }) {
 
 function ClusterInsightsTable({ height }) {
   return (
-    <div style={{ width: '100%', maxWidth: 900, height, boxSizing: 'border-box', margin: '0 auto', background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem 1.2rem 1.2rem', fontSize: 12, overflowY: 'auto', overflowX: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
+    <div className="tabla-datos" style={{ width: '100%', maxWidth: 900, maxHeight: height, boxSizing: 'border-box', margin: '0 auto', fontSize: 12 }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
         <thead>
-          <tr style={{ background: '#f7f7f9' }}>
-            <th style={thStyle}>Cluster</th>
-            <th style={thStyle}>Monto Promedio (USD)</th>
-            <th style={thStyle}>Plazo Promedio (años)</th>
-            <th style={thStyle}>Deudor</th>
-            <th style={thStyle}>Sectores Principales</th>
-            <th style={thStyle}>Acreedores Principales</th>
+          <tr>
+            <th scope="col" style={thStyle}>Cluster</th>
+            <th scope="col" style={{ ...thStyle, textAlign: 'right' }}>Monto promedio (USD)</th>
+            <th scope="col" style={{ ...thStyle, textAlign: 'right' }}>Plazo promedio (años)</th>
+            <th scope="col" style={thStyle}>Deudor</th>
+            <th scope="col" style={thStyle}>Sectores principales</th>
+            <th scope="col" style={thStyle}>Acreedores principales</th>
           </tr>
         </thead>
         <tbody>
           {CLUSTER_INSIGHTS.map(row => (
-            <tr key={row.cluster} className="fila-resaltable" style={{ borderBottom: '1px solid #eee' }}>
-              <td style={{ ...tdStyle, fontWeight: 600, color: row.color, fontSize: 12 }}>
-                {row.cluster}: {row.nombre}
-              </td>
-              <td style={tdStyle}>{row.monto}</td>
+            <tr key={row.cluster} className="fila-resaltable">
+              <th scope="row" style={{ ...tdStyle, fontWeight: 600, textAlign: 'left', position: 'static', background: 'transparent' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 8 }}>
+                  <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: row.color, flex: 'none', marginTop: 4 }} />
+                  <span>{row.cluster} · {row.nombre}</span>
+                </span>
+              </th>
+              <td style={{ ...tdStyle, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{row.monto}</td>
               {/* Antes se mostraba parseInt(plazo): "16,7" aparecía como 16. */}
-              <td style={tdStyle}>{row.plazo}</td>
+              <td style={{ ...tdStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{row.plazo}</td>
               <td style={tdStyle}><Lineas items={row.deudor} /></td>
               <td style={tdStyle}><Lineas items={row.sectores} /></td>
               <td style={tdStyle}><Lineas items={row.acreedores} /></td>
@@ -58,6 +70,7 @@ function ClusterInsightsTable({ height }) {
 
 export default function ClustersPage({ onBack, onNext }) {
   const [vista, setVista] = useState('clusters');
+  const [resaltado, setResaltado] = useState(null);
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
@@ -70,10 +83,13 @@ export default function ClustersPage({ onBack, onNext }) {
       </InfoCard>
 
       <ChartColumn>
-        <Tabs label="Vista" options={VISTAS} value={vista} onChange={setVista} style={{ justifyContent: 'center', marginBottom: 'clamp(8px, 2vh, 24px)' }} />
+        <Tabs label="Vista" options={VISTAS} value={vista} onChange={setVista} style={{ justifyContent: 'center', marginBottom: 'clamp(4px, 1.5vh, 16px)' }} />
+        {vista === 'clusters' && (
+          <Leyenda items={LEYENDA} onHover={setResaltado} label="Clusters (pasa el mouse para resaltar)" style={{ justifyContent: 'center' }} />
+        )}
         <ChartArea minHeight={400} mobileHeight={520}>
           {({ width, height }) => (vista === 'clusters'
-            ? <ClusterScatter data={CLUSTERS_DATA} width={Math.min(width, 1000)} height={Math.min(height, 760)} />
+            ? <ClusterScatter data={CLUSTERS_DATA} width={Math.min(width, 1000)} height={Math.min(height, 760)} resaltado={resaltado} />
             : <ClusterInsightsTable height={Math.min(height, 640)} />)}
         </ChartArea>
       </ChartColumn>

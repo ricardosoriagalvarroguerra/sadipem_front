@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import useElementSize from '../../hooks/useElementSize';
 import useWindowSize from '../../hooks/useWindowSize';
 import { FONDO, NAV_GUTTER, ROJO, TOPBAR_HEIGHT } from '../../lib/config';
+import DataTable from '../ui/DataTable';
 import SlideNav from './SlideNav';
 import TopBar from './TopBar';
 
@@ -120,5 +122,37 @@ export function ChartArea({ children, minHeight = 320, mobileHeight = 460, align
         {size.width > 0 && size.height > 0 && children(size)}
       </div>
     </div>
+  );
+}
+
+/**
+ * Gráfico con una barra de herramientas arriba (leyenda u otros controles a la
+ * izquierda) y un botón para ver los mismos datos como tabla. La tabla es la
+ * alternativa accesible al gráfico y deja leer cada valor sin pasar el mouse.
+ *
+ * table: { columns, rows, caption, initialSort } (ver DataTable).
+ */
+export function ChartPanel({ toolbar, table, children, ...areaProps }) {
+  const [vista, setVista] = useState('grafico');
+  const verTabla = vista === 'tabla' && table;
+  return (
+    <>
+      {(toolbar || table) && (
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', minHeight: 32 }}>
+          <div style={{ minWidth: 0, flex: '1 1 auto' }}>{!verTabla && toolbar}</div>
+          {table && (
+            <div className="selector-vista" role="group" aria-label="Ver como">
+              <button type="button" aria-pressed={!verTabla} onClick={() => setVista('grafico')}>Gráfico</button>
+              <button type="button" aria-pressed={Boolean(verTabla)} onClick={() => setVista('tabla')}>Tabla</button>
+            </div>
+          )}
+        </div>
+      )}
+      <ChartArea {...areaProps} align={verTabla ? 'top' : areaProps.align}>
+        {size => (verTabla
+          ? <DataTable {...table} height={size.height} />
+          : children(size))}
+      </ChartArea>
+    </>
   );
 }

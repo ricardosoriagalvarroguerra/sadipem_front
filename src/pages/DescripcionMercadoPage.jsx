@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import ScatterPlot from '../components/charts/ScatterPlot';
-import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartColumn, ChartPanel, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
+import Leyenda from '../components/ui/Leyenda';
 import Tabs from '../components/ui/Tabs';
 import { useDatos } from '../hooks/useApi';
-import { GRIS, ROJO } from '../lib/config';
+import { ROJO } from '../lib/config';
+import { operacionesMercado } from '../lib/mercado';
+import { colorAcreedor, fmtM, FORMA_ACREEDOR, GRIS_CONTEXTO } from '../lib/tema';
 
 const VISTAS = [
   { value: 'todos', label: 'Todos' },
@@ -21,8 +24,8 @@ const ACREEDORES_POR_VISTA = {
 // En Externos/Internos se pinta FONPLATA en rojo y el resto en gris.
 const COLOR_OVERRIDE = {
   todos: {},
-  externos: { BIRF: GRIS, BID: GRIS, CAF: GRIS, FONPLATA: ROJO },
-  internos: { Caixa: GRIS, BNDS: GRIS, FONPLATA: ROJO },
+  externos: { BIRF: GRIS_CONTEXTO, BID: GRIS_CONTEXTO, CAF: GRIS_CONTEXTO, FONPLATA: ROJO },
+  internos: { Caixa: GRIS_CONTEXTO, BNDS: GRIS_CONTEXTO, FONPLATA: ROJO },
 };
 
 // Acreedores ocultos al entrar a cada vista (se pueden activar desde la leyenda).
@@ -34,16 +37,25 @@ const OCULTOS_INICIALES = {
 
 const LIMITE_MAXIMO = 750; // millones USD
 const Y_MAX_INICIAL = 115;
-// Anchos fijos a los lados del gráfico: slider a la izquierda, leyenda a la derecha.
+// Ancho fijo del slider a la izquierda del gráfico.
 const ANCHO_SLIDER = 84;
-const ANCHO_LEYENDA = 92;
 // Márgenes superior + inferior del área de puntos dentro del SVG (ScatterPlot).
-const MARGEN_VERTICAL = 100;
+const MARGEN_SUPERIOR = 34;
+const MARGEN_VERTICAL = 78;
+
+const COLUMNAS = [
+  { key: 'ente', label: 'Ente' },
+  { key: 'acreedor', label: 'Acreedor' },
+  { key: 'millones', label: 'Monto', numeric: true, format: v => `${fmtM(v, 2)} USD` },
+  { key: 'plazo', label: 'Plazo (años)', numeric: true, format: v => v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) },
+  { key: 'year', label: 'Año', numeric: true },
+];
 
 export default function DescripcionMercadoPage({ onBack, onNext }) {
   const [vista, setVista] = useState('todos');
   const [ocultos, setOcultos] = useState(OCULTOS_INICIALES.todos);
   const [yMax, setYMax] = useState(Y_MAX_INICIAL);
+  const [resaltado, setResaltado] = useState(null);
   const { data: datos, loading, error } = useDatos();
 
   const acreedoresMostrar = ACREEDORES_POR_VISTA[vista];
@@ -51,6 +63,21 @@ export default function DescripcionMercadoPage({ onBack, onNext }) {
     () => acreedoresMostrar.filter(a => !ocultos.includes(a)),
     [acreedoresMostrar, ocultos],
   );
+
+  const leyenda = acreedoresMostrar.map(a => ({
+    key: a,
+    label: a,
+    color: COLOR_OVERRIDE[vista][a] || colorAcreedor(a),
+    forma: FORMA_ACREEDOR[a],
+    activo: !ocultos.includes(a),
+  }));
+
+  const tabla = useMemo(() => ({
+    caption: 'Operaciones con garantía soberana de los acreedores visibles',
+    columns: COLUMNAS,
+    initialSort: { key: 'millones', dir: 'desc' },
+    rows: operacionesMercado(datos, acreedoresFiltrados),
+  }), [datos, acreedoresFiltrados]);
 
   function cambiarVista(nueva) {
     setVista(nueva);
@@ -75,19 +102,26 @@ export default function DescripcionMercadoPage({ onBack, onNext }) {
 
       <ChartColumn>
         <DataStatus loading={loading} error={error}>
-          <ChartArea minHeight={420} mobileHeight={520}>
+          <ChartPanel
+            toolbar={<Leyenda items={leyenda} onToggle={toggleAcreedor} onHover={setResaltado} label="Acreedores (clic para mostrar u ocultar)" />}
+            table={tabla}
+            minHeight={420}
+            mobileHeight={520}
+          >
             {({ width, height }) => {
-              const chartHeight = Math.min(height, 760);
-              const chartWidth = Math.min(width - ANCHO_SLIDER - ANCHO_LEYENDA, 1000);
+              // 20 px arriba para el valor del slider, que va por encima del gráfico.
+              const chartHeight = Math.min(height - 20, 760);
+              const chartWidth = Math.min(width - ANCHO_SLIDER, 1100);
               const plotHeight = chartHeight - MARGEN_VERTICAL;
               return (
-                <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start' }}>
+                <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', paddingTop: 20 }}>
                   {/* Slider vertical: fija el máximo del eje Y; mide lo mismo que el área de puntos. */}
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: ANCHO_SLIDER, marginTop: 6 }}>
-                    <div style={{ marginBottom: 8, fontSize: 13, color: ROJO, fontWeight: 700, background: '#fff', borderRadius: 8, boxShadow: '0 2px 8px #0001', padding: '2px 10px', minWidth: 60, textAlign: 'center', letterSpacing: '0.01em' }}>
-                      {yMax.toLocaleString('es-ES', { maximumFractionDigits: 0 })}M
-                    </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: ANCHO_SLIDER, marginTop: MARGEN_SUPERIOR - 36 }}>
+                    <output htmlFor="slider-ymax" style={{ marginBottom: 8, fontSize: 13, color: '#191919', fontWeight: 600, background: '#fff', borderRadius: 8, boxShadow: '0 1px 6px #0002', padding: '3px 10px', minWidth: 60, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
+                      {yMax.toLocaleString('es-ES', { maximumFractionDigits: 0 })} M
+                    </output>
                     <input
+                      id="slider-ymax"
                       type="range"
                       className="slider-ymax"
                       min={1}
@@ -105,15 +139,13 @@ export default function DescripcionMercadoPage({ onBack, onNext }) {
                     height={chartHeight}
                     acreedoresMostrar={acreedoresFiltrados}
                     colorOverride={COLOR_OVERRIDE[vista]}
-                    onLegendClick={toggleAcreedor}
-                    legendActive={a => !ocultos.includes(a)}
-                    legendOrder={acreedoresMostrar}
                     yMax={yMax}
+                    resaltado={resaltado}
                   />
                 </div>
               );
             }}
-          </ChartArea>
+          </ChartPanel>
         </DataStatus>
       </ChartColumn>
     </SlidePage>

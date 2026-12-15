@@ -5,13 +5,22 @@ import { useNavigate } from 'react-router-dom';
 import TopBar from '../components/layout/TopBar';
 import useWindowSize from '../hooks/useWindowSize';
 import { FONDO, ROJO } from '../lib/config';
+import { crearTooltip, centroDe } from '../components/charts/tooltip';
 import { loadGeoJson } from '../lib/geo';
 
-const GRIS_PAIS = '#e0e0e0';
+const GRIS_PAIS = '#e3e3e3';
+const GRIS_PAIS_HOVER = '#cfcfcf';
+const BRASIL_REPOSO = '#f6aca3';
 const esBrasil = d => d.properties.admin === 'Brazil' || d.properties.admin === 'Brasil';
 
-/** Mapa de Sudamérica; solo Brasil es clicable. */
-function MapaSudamerica({ size, onSelectBrasil }) {
+const NOMBRES = {
+  AR: 'Argentina', BO: 'Bolivia', BR: 'Brasil', CL: 'Chile', CO: 'Colombia', EC: 'Ecuador',
+  FK: 'Islas Malvinas', GY: 'Guyana', PY: 'Paraguay', PE: 'Perú', SR: 'Surinam', UY: 'Uruguay', VE: 'Venezuela',
+};
+const nombrePais = d => NOMBRES[d.properties.iso_a2] || d.properties.admin;
+
+/** Mapa de Sudamérica; Brasil (el único país con datos) va destacado y es clicable. */
+function MapaSudamerica({ size, seleccionado, onSelectBrasil }) {
   const ref = useRef(null);
   const [geoData, setGeoData] = useState(null);
 
@@ -24,28 +33,55 @@ function MapaSudamerica({ size, onSelectBrasil }) {
     return () => { active = false; };
   }, []);
 
-  // Se dibuja una vez; el hover cambia solo el color del país (antes redibujaba todo el mapa).
+  // Se dibuja una vez; el hover cambia solo el color del país.
   useEffect(() => {
-    if (!geoData) return;
+    if (!geoData) return undefined;
     const g = d3.select(ref.current).select('#paises');
     g.selectAll('*').remove();
+    const tooltip = crearTooltip();
     const projection = d3.geoMercator().scale(300).center([-60, -15]).translate([260, 220]);
-    g.selectAll('path')
+    const reposo = d => (esBrasil(d) ? BRASIL_REPOSO : GRIS_PAIS);
+    const paises = g.selectAll('path')
       .data(geoData.features)
       .join('path')
+      .attr('class', d => (esBrasil(d) ? 'pais-brasil foco-grafico' : null))
       .attr('d', d3.geoPath().projection(projection))
-      .attr('fill', GRIS_PAIS)
-      .attr('stroke', '#111')
-      .attr('stroke-width', 0.3)
-      .style('cursor', d => (esBrasil(d) ? 'pointer' : 'default'))
-      .on('click', (event, d) => { if (esBrasil(d)) onSelectBrasil(); })
-      .on('mouseenter', function onEnter() { d3.select(this).attr('fill', ROJO); })
-      .on('mouseleave', function onLeave() { d3.select(this).attr('fill', GRIS_PAIS); });
+      .attr('fill', reposo)
+      .attr('stroke', '#fff')
+      .attr('stroke-width', 0.6)
+      .style('cursor', d => (esBrasil(d) ? 'pointer' : 'default'));
+
+    function entrar(event, d) {
+      d3.select(this).attr('fill', esBrasil(d) ? ROJO : GRIS_PAIS_HOVER);
+      const punto = event?.clientX != null ? { x: event.clientX, y: event.clientY } : centroDe(this);
+      tooltip.show({ ...punto, titulo: nombrePais(d), subtitulo: esBrasil(d) ? 'Clic para comenzar' : 'Próximamente' });
+    }
+    function salir(event, d) {
+      d3.select(this).attr('fill', reposo(d));
+      tooltip.hide();
+    }
+    paises.on('pointermove', entrar).on('pointerleave', salir);
+    paises.filter(esBrasil)
+      .attr('tabindex', 0)
+      .attr('role', 'button')
+      .attr('aria-label', 'Brasil: seleccionar y comenzar')
+      .on('click', () => onSelectBrasil())
+      .on('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectBrasil(); }
+      })
+      .on('focus', entrar)
+      .on('blur', salir);
+    return () => tooltip.destroy();
   }, [geoData, onSelectBrasil]);
 
+  // Brasil queda en rojo una vez elegido.
+  useEffect(() => {
+    d3.select(ref.current).selectAll('path.pais-brasil').attr('fill', seleccionado ? ROJO : BRASIL_REPOSO);
+  }, [seleccionado, geoData]);
+
   return (
-    <svg ref={ref} viewBox="0 0 520 520" width={size} height={size} style={{ background: 'none' }} role="img" aria-label="Mapa de Sudamérica">
-      <circle cx="250" cy="260" r="240" fill="none" stroke="#111" strokeWidth="0.7" />
+    <svg ref={ref} viewBox="0 0 520 520" width={size} height={size} style={{ background: 'none' }} role="group" aria-label="Mapa de Sudamérica">
+      <circle cx="250" cy="260" r="240" fill="none" stroke="#c2c2c2" strokeWidth="0.8" />
       <g id="paises" />
     </svg>
   );
@@ -172,7 +208,7 @@ export default function HomePage() {
         </div>
         {/* Columna derecha: mapa de Sudamérica */}
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minWidth: isMobile ? '100%' : mapWidth, position: 'relative' }}>
-          <MapaSudamerica size={mapWidth} onSelectBrasil={seleccionarBrasil} />
+          <MapaSudamerica size={mapWidth} seleccionado={brasilSeleccionado} onSelectBrasil={seleccionarBrasil} />
         </div>
       </div>
     </div>
