@@ -3,17 +3,24 @@ import useCachedFetch from './useCachedFetch';
 
 const SIN_DATOS = [];
 
-function useLista(path) {
-  const { data, loading, error } = useCachedFetch(`${API_URL}${path}`);
-  return { data: Array.isArray(data) ? data : SIN_DATOS, loading, error };
+function lista(respuesta) {
+  return { data: Array.isArray(respuesta.data) ? respuesta.data : SIN_DATOS, loading: respuesta.loading, error: respuesta.error };
 }
 
-/** Operaciones de /api/datos (el backend devuelve 2018–2024). */
+/**
+ * Operaciones (2018–2024). Usa /api/datos_resumen, que trae solo las 9
+ * columnas que usa el front (id, tipo_ente, ente, RGF_clasificacion,
+ * nombre_acreedor, fecha_contratacion, garantia_soberana, tiempo_prestamo,
+ * valor_usd) y pesa ~7 veces menos que /api/datos. Si esa ruta falla (por
+ * ejemplo, un backend sin ella), pide /api/datos completo.
+ */
 export function useDatos() {
-  return useLista('/api/datos');
+  const resumen = useCachedFetch(`${API_URL}/api/datos_resumen`);
+  const completo = useCachedFetch(`${API_URL}/api/datos`, { enabled: Boolean(resumen.error) });
+  return lista(resumen.error ? completo : resumen);
 }
 
 /** Totales por ente con top financiadores y sectores (/api/valores_ente). */
 export function useValoresEnte() {
-  return useLista('/api/valores_ente');
+  return lista(useCachedFetch(`${API_URL}/api/valores_ente`));
 }
