@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import MapaBrasil from '../components/charts/MapaBrasil';
-import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
 import { useValoresEnte } from '../hooks/useApi';
-import useWindowSize from '../hooks/useWindowSize';
 import { ROJO } from '../lib/config';
 
 const MODOS = [
@@ -42,9 +41,9 @@ function botonModoStyle(activo) {
     color: activo ? '#fff' : ROJO,
     border: `1.5px solid ${ROJO}`,
     borderRadius: 6,
-    padding: '7px 22px',
+    padding: '0.44em 1.2em',
     fontWeight: 600,
-    fontSize: 16,
+    fontSize: '1em', // escala con el texto de la tarjeta
     cursor: 'pointer',
     boxShadow: activo ? `0 2px 8px ${ROJO}22` : 'none',
     transition: 'all 0.2s',
@@ -54,13 +53,11 @@ function botonModoStyle(activo) {
 export default function RegionesFinanciadorPage({ onBack, onNext }) {
   const [mapaTipo, setMapaTipo] = useState('montos');
   const { data: valoresEnte, loading, error } = useValoresEnte();
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const chartWidth = Math.min(800, windowWidth - (isMobile ? 40 : 200));
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Regiones por Financiador">
-        <div role="group" aria-label="Variable del mapa" style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+        <div role="group" aria-label="Variable del mapa" style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(8px, 1.2vw, 16px)', marginBottom: 16 }}>
           {MODOS.map(modo => (
             <button
               key={modo.value}
@@ -73,15 +70,19 @@ export default function RegionesFinanciadorPage({ onBack, onNext }) {
             </button>
           ))}
         </div>
-        <div style={{ color: '#222', fontSize: '0.98rem', width: '100%' }}>{TEXTOS[mapaTipo]}</div>
+        <div style={{ color: '#222', fontSize: '0.98em', width: '100%' }}>{TEXTOS[mapaTipo]}</div>
       </InfoCard>
 
-      <ChartColumn marginLeft={56} marginTop={[60, 100]}>
-        <div style={{ width: '100%', height: 600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent' }}>
-          <DataStatus loading={loading} error={error}>
-            <MapaBrasil width={chartWidth} height={600} valoresEnte={valoresEnte} mapaTipo={mapaTipo} />
-          </DataStatus>
-        </div>
+      <ChartColumn>
+        <DataStatus loading={loading} error={error}>
+          <ChartArea minHeight={420} mobileHeight={480}>
+            {({ width, height }) => (
+              // Brasil es casi cuadrado: el mapa no pasa de 1,1× su alto, así la
+              // leyenda queda pegada al mapa y no en una esquina vacía.
+              <MapaBrasil width={Math.min(width, 1100, Math.round(height * 1.1))} height={Math.min(height, 900)} valoresEnte={valoresEnte} mapaTipo={mapaTipo} />
+            )}
+          </ChartArea>
+        </DataStatus>
       </ChartColumn>
     </SlidePage>
   );

@@ -1,6 +1,5 @@
 import * as d3 from 'd3';
 import { useEffect, useRef } from 'react';
-import useElementWidth from '../../hooks/useElementWidth';
 import { getYear } from '../../lib/format';
 
 const CLASIFICACIONES = ['Externo', 'Interno'];
@@ -32,21 +31,19 @@ function apilarPorAnio(data) {
 }
 
 /**
- * Barras horizontales apiladas al 100% (Externo vs Interno) por año.
- * Ocupa el ancho disponible hasta `maxWidth`: antes el SVG medía 600 px fijos y,
- * al no caber, se recortaba (en móvil se perdía la mitad de cada barra).
+ * Barras horizontales apiladas al 100% (Externo vs Interno) por año, del ancho
+ * y alto que se le indique (la página los toma del espacio disponible).
  */
 export default function StackedBarChart({
   data,
-  maxWidth = 600,
-  height = 240,
+  width,
+  height,
   colorMap,
   showXAxis = true,
   showXAxisTicksOnly = false,
   extendRefLinesDown = false,
 }) {
   const ref = useRef(null);
-  const [containerRef, width] = useElementWidth();
 
   useEffect(() => {
     const svg = d3.select(ref.current);
@@ -155,9 +152,5 @@ export default function StackedBarChart({
     return () => tooltip.remove();
   }, [data, width, height, colorMap, showXAxis, showXAxisTicksOnly, extendRefLinesDown]);
 
-  return (
-    <div ref={containerRef} style={{ flex: '1 1 0', minWidth: 0, maxWidth }}>
-      <svg ref={ref} width={width} height={height} style={{ display: 'block' }} />
-    </div>
-  );
+  return <svg ref={ref} width={width} height={height} style={{ display: 'block', flex: 'none' }} />;
 }

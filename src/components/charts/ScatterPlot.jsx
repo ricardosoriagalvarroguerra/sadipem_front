@@ -134,9 +134,9 @@ export default function ScatterPlot({ datos, width = 600, height = 400, acreedor
   }));
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', width: width + 60 }}>
+    <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start' }}>
       <svg ref={ref} width={width} height={height} style={{ display: 'block' }} />
-      <div style={{ minWidth: 80, marginLeft: 12, display: 'flex', flexDirection: 'column', gap: 8, marginTop: 40 }}>
+      <div style={{ width: 80, marginLeft: 12, display: 'flex', flexDirection: 'column', gap: 8, marginTop: 40 }}>
         {leyenda.map(item => (
           <button
             key={item.key}

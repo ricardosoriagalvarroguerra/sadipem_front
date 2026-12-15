@@ -3,6 +3,15 @@
  * modo oscuro de la plantilla de Vite, que en equipos con tema oscuro ponían
  * texto blanco y controles nativos oscuros sobre el fondo claro.
  */
+/*
+ * Tamaño base del texto: 16 px hasta ~1500 px de ancho y crece suave hasta
+ * 20 px en monitores grandes (1920 px ≈ 18 px, 2560 px = 20 px). Los textos en
+ * rem/em de las tarjetas y la portada escalan con él.
+ */
+html {
+  font-size: clamp(16px, calc(9px + 0.47vw), 20px);
+}
+
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
@@ -83,14 +92,14 @@ input.slider-ymax[type='range'] {
 }
 input.slider-ymax[type='range']::-webkit-slider-runnable-track {
   width: 8px;
-  height: 500px;
+  height: var(--slider-h, 500px);
   background: #eee;
   border-radius: 8px;
   box-shadow: 0 1px 4px #0001;
 }
 input.slider-ymax[type='range']::-moz-range-track {
   width: 8px;
-  height: 500px;
+  height: var(--slider-h, 500px);
   background: #eee;
   border-radius: 8px;
   box-shadow: 0 1px 4px #0001;

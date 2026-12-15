@@ -55,8 +55,11 @@ export default function HomePage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const seleccionarBrasil = useCallback(() => setSearch('Brasil'), []);
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const mapWidth = Math.min(520, windowWidth - (isMobile ? 40 : 200));
+  const { width: windowWidth, height: windowHeight, isMobile } = useWindowSize();
+  // El mapa crece con la pantalla: ~36% del ancho, sin pasar del alto disponible.
+  const mapWidth = isMobile
+    ? Math.min(520, windowWidth - 40)
+    : Math.round(Math.max(320, Math.min(760, windowWidth * 0.36, (windowHeight - 72) * 0.85)));
   const brasilSeleccionado = search.toLowerCase().includes('brasil');
   const mostrarSugerencia = search && 'brasil'.startsWith(search.toLowerCase()) && search.toLowerCase() !== 'brasil';
 
@@ -81,16 +84,16 @@ export default function HomePage() {
         alignItems: 'center',
         justifyContent: 'center',
         width: '100%',
-        maxWidth: 1200,
+        maxWidth: 'min(1600px, 100%)',
         margin: '0 auto',
         zIndex: 2,
         gap: isMobile ? 16 : 32,
         position: 'relative',
       }}>
         {/* Columna izquierda: título, buscador y botón */}
-        <div style={{ flex: 1, minWidth: isMobile ? '100%' : 320, maxWidth: isMobile ? '100%' : 500, paddingRight: isMobile ? 0 : 32 }}>
+        <div style={{ flex: 1, minWidth: isMobile ? '100%' : 320, maxWidth: isMobile ? '100%' : '31rem', paddingRight: isMobile ? 0 : 32 }}>
           <h1 style={{ color: ROJO, fontWeight: 700, fontSize: '2.5rem', marginBottom: 16 }}>Contexto Estratégico</h1>
-          <div style={{ marginBottom: 24, position: 'relative', maxWidth: 320 }}>
+          <div style={{ marginBottom: 24, position: 'relative', maxWidth: '20rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', background: '#fff', border: `2px solid ${ROJO}`, borderRadius: 8, boxShadow: '0 2px 8px rgba(193, 18, 31, 0.06)', padding: '0.5rem 1rem' }}>
               <FaSearch style={{ color: ROJO, marginRight: 8 }} aria-hidden="true" />
               <input
@@ -168,7 +171,7 @@ export default function HomePage() {
           </button>
         </div>
         {/* Columna derecha: mapa de Sudamérica */}
-        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minWidth: isMobile ? '100%' : 520, position: 'relative' }}>
+        <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minWidth: isMobile ? '100%' : mapWidth, position: 'relative' }}>
           <MapaSudamerica size={mapWidth} onSelectBrasil={seleccionarBrasil} />
         </div>
       </div>

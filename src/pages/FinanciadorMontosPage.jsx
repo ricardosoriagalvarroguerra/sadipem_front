@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import BoxPlot from '../components/charts/BoxPlot';
-import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
 import Tabs from '../components/ui/Tabs';
 import { useDatos } from '../hooks/useApi';
-import useWindowSize from '../hooks/useWindowSize';
 import { ACREEDORES } from '../lib/acreedores';
 import { ROJO } from '../lib/config';
 
@@ -17,13 +16,11 @@ const VISTAS = [
 export default function FinanciadorMontosPage({ onBack, onNext }) {
   const [vista, setVista] = useState('exteriores');
   const { data: datos, loading, error } = useDatos();
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const chartWidth = Math.min(700, windowWidth - (isMobile ? 40 : 200));
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Financiador por Montos">
-        <div style={{ color: '#222', fontSize: '1.13rem', width: '100%' }}>
+        <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
           <span style={{ display: 'block', marginTop: '1.2em' }}>
             <span style={{ color: ROJO, fontWeight: 700 }}>FONPLATA</span> se ubica en la franja media del ecosistema financiero: supera con holgura a los bancos nacionales (Caixa y, en buena medida, BNDES) pero queda por debajo de los grandes multilaterales.
           </span>
@@ -36,19 +33,21 @@ export default function FinanciadorMontosPage({ onBack, onNext }) {
         </div>
       </InfoCard>
 
-      <ChartColumn marginLeft={56} marginTop={[60, 140]}>
+      <ChartColumn>
         <Tabs
           label="Tipo de acreedor"
           options={VISTAS}
           value={vista}
           onChange={setVista}
-          style={{ marginBottom: 40, justifyContent: 'center', marginTop: -16 }}
+          style={{ marginTop: 'clamp(0px, 4vh, 40px)', marginBottom: 'clamp(8px, 3vh, 32px)', justifyContent: 'center' }}
         />
-        <div style={{ width: '100%', height: 400, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent' }}>
-          <DataStatus loading={loading} error={error}>
-            <BoxPlot datos={datos} width={chartWidth} height={450} acreedoresMostrar={ACREEDORES[vista]} />
-          </DataStatus>
-        </div>
+        <DataStatus loading={loading} error={error}>
+          <ChartArea minHeight={340}>
+            {({ width, height }) => (
+              <BoxPlot datos={datos} width={Math.min(width, 900)} height={Math.min(height, 620)} acreedoresMostrar={ACREEDORES[vista]} />
+            )}
+          </ChartArea>
+        </DataStatus>
       </ChartColumn>
     </SlidePage>
   );

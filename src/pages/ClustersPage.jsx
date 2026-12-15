@@ -1,9 +1,8 @@
 import { Fragment, useState } from 'react';
 import ClusterScatter from '../components/charts/ClusterScatter';
-import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import Tabs from '../components/ui/Tabs';
 import { CLUSTER_INSIGHTS, CLUSTERS_DATA } from '../data/clusters';
-import useWindowSize from '../hooks/useWindowSize';
 
 const VISTAS = [
   { value: 'clusters', label: 'Clusters' },
@@ -23,9 +22,9 @@ function Lineas({ items }) {
   ));
 }
 
-function ClusterInsightsTable() {
+function ClusterInsightsTable({ height }) {
   return (
-    <div style={{ width: 750, height: 480, margin: '0 auto', background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem 1.2rem 1.2rem', fontSize: 12, overflowY: 'auto', overflowX: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
+    <div style={{ width: '100%', maxWidth: 900, height, boxSizing: 'border-box', margin: '0 auto', background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem 1.2rem 1.2rem', fontSize: 12, overflowY: 'auto', overflowX: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
         <thead>
           <tr style={{ background: '#f7f7f9' }}>
@@ -59,30 +58,24 @@ function ClusterInsightsTable() {
 
 export default function ClustersPage({ onBack, onNext }) {
   const [vista, setVista] = useState('clusters');
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const chartWidth = Math.min(750, windowWidth - (isMobile ? 40 : 200));
 
   return (
-    <SlidePage onBack={onBack} onNext={onNext} navTop={[60, 80]} navBottom={[40, 40]}>
+    <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Mercado Tripartito">
-        <div style={{ color: '#444', fontSize: '1.04rem', marginBottom: 18, lineHeight: 1.6 }}>
+        <div style={{ color: '#444', fontSize: '1.04em', marginBottom: 18, lineHeight: 1.6 }}>
           El primer grupo incluye operaciones <b>urbanas y sanitarias</b> de mayor tamaño (72% municipios, 28% estados), con USD 51,7 millones de monto promedio y 16,7 años de plazo. <b>Destacan CAF y FONPLATA</b> como principales acreedores (37% y 25%), financiando desarrollo urbano, saneamiento y agua.<br /><br />
           El segundo grupo agrupa los <b>créditos municipales clásicos</b>: 99% municipios, con montos promedio de USD 3,5 millones y plazos de 21 años, enfocados sobre todo en transporte (56%) y financiados casi exclusivamente por Caixa (84%).<br /><br />
           El tercer grupo reúne los <b>mega-proyectos estatales</b> (70% estados, 30% municipios grandes), de USD 74,3 millones promedio y 25 años de plazo, con fuerte concentración en BID (74%) y BIRF (21%) como financiadores y enfoque en proyectos multifocales, transporte y salud.
         </div>
       </InfoCard>
 
-      <ChartColumn marginTop={[20, '3.7rem']}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, width: '100%' }}>
-          <Tabs label="Vista" options={VISTAS} value={vista} onChange={setVista} />
-        </div>
-        <div style={{ width: '100%', height: 600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent' }}>
-          {vista === 'clusters' ? (
-            <ClusterScatter data={CLUSTERS_DATA} width={chartWidth} height={600} />
-          ) : (
-            <div style={{ width: '100%' }}><ClusterInsightsTable /></div>
-          )}
-        </div>
+      <ChartColumn>
+        <Tabs label="Vista" options={VISTAS} value={vista} onChange={setVista} style={{ justifyContent: 'center', marginBottom: 'clamp(8px, 2vh, 24px)' }} />
+        <ChartArea minHeight={400} mobileHeight={520}>
+          {({ width, height }) => (vista === 'clusters'
+            ? <ClusterScatter data={CLUSTERS_DATA} width={Math.min(width, 1000)} height={Math.min(height, 760)} />
+            : <ClusterInsightsTable height={Math.min(height, 640)} />)}
+        </ChartArea>
       </ChartColumn>
     </SlidePage>
   );

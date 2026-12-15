@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 import { useMemo } from 'react';
 import StackedBarChart from '../components/charts/StackedBarChart';
-import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
 import { useDatos } from '../hooks/useApi';
 import useWindowSize from '../hooks/useWindowSize';
@@ -68,7 +68,9 @@ const metricStyle = {
   boxShadow: '0 1px 6px #0001',
   display: 'flex',
   alignItems: 'center',
-  minWidth: 220,
+  flex: '1 1 240px',
+  maxWidth: 380,
+  boxSizing: 'border-box',
   position: 'relative',
   fontFamily: 'inherit',
   border: 'none',
@@ -82,45 +84,43 @@ function Metrica({ label, valor }) {
       <span style={{ fontWeight: 700, color: ROJO, fontSize: '1.25em', marginLeft: 8 }}>
         {valor ? valor.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '--'}
       </span>
-      <span style={{ fontWeight: 500, color: ROJO, fontSize: '0.98em', marginLeft: 4 }}>M USD</span>
+      <span style={{ fontWeight: 500, color: ROJO, fontSize: '0.98em', marginLeft: 4, whiteSpace: 'nowrap' }}>M USD</span>
     </div>
   );
 }
 
+// Etiqueta vertical; con writing-mode ocupa solo su ancho real (rotada con
+// transform reservaba ~130 px de ancho y le quitaba lugar al gráfico).
 const pillStyle = {
   border: `2px solid ${ROJO}`,
   borderRadius: 20,
-  background: 'rgba(255,255,255,0.0)',
   color: ROJO,
   fontSize: '0.95rem',
-  fontFamily: 'inherit',
   fontWeight: 500,
   letterSpacing: '0.01em',
+  padding: '1.2em 0.2em',
+  minHeight: 120,
   boxSizing: 'border-box',
-  padding: '0.2em 1.2em',
-  minWidth: 120,
   textAlign: 'center',
   whiteSpace: 'nowrap',
-  display: 'inline-block',
-  transform: 'rotate(90deg)',
-  transformOrigin: 'center center',
+  writingMode: 'vertical-rl',
 };
 
-function GraficoConEtiqueta({ etiqueta, maxWidth, ...props }) {
+function GraficoConEtiqueta({ etiqueta, width, height, ...props }) {
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexDirection: 'row' }}>
-      <StackedBarChart colorMap={COLOR_MAP} maxWidth={maxWidth} height={260} {...props} />
-      <div style={{ display: 'flex', alignItems: 'center', height: 260, marginRight: 8, justifyContent: 'center' }}>
-        <div style={pillStyle}>{etiqueta}</div>
-      </div>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <StackedBarChart colorMap={COLOR_MAP} width={width} height={height} {...props} />
+      <div style={pillStyle}>{etiqueta}</div>
     </div>
   );
 }
 
+// Ancho de la etiqueta vertical más el espacio que la separa del gráfico.
+const ANCHO_ETIQUETA = 52;
+
 export default function BrasilPage({ onBack, onNext }) {
   const { data: datos, loading, error } = useDatos();
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const chartWidth = Math.min(600, windowWidth - (isMobile ? 40 : 200));
+  const { isMobile } = useWindowSize();
 
   const datosMunicipio = useMemo(() => datos.filter(d => d.tipo_ente === 'Município'), [datos]);
   const datosGraf1 = useMemo(() => datosMunicipio.filter(d => getYear(d.fecha_contratacion) !== 2009), [datosMunicipio]);
@@ -130,11 +130,11 @@ export default function BrasilPage({ onBack, onNext }) {
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Externo Vs Interno">
-        <div style={{ color: '#222', fontSize: '1.13rem', width: '100%' }}>
+        <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
           Entre 2010 y 2024 la mayor parte de la deuda municipal fue <span style={{ color: GRIS, fontWeight: 'bold' }}>interna</span>. El recurso <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> gana peso en picos concretos de 2016 a 2018, por ejemplo. En 2024 vuelve a incrementarse la franja externa.
           <br /><br />
           <div style={{ margin: '0.7em 0', width: '100%' }}>
-            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.88rem', background: '#fafbfc' }}>
+            <table style={{ borderCollapse: 'collapse', width: '100%', fontSize: '0.88em', background: '#fafbfc' }}>
               <thead>
                 <tr>
                   <th style={{ textAlign: 'left', borderBottom: '2px solid #ddd', padding: '0.22em 0.5em', fontWeight: 600, color: '#222' }}>Plazo</th>
@@ -157,19 +157,28 @@ export default function BrasilPage({ onBack, onNext }) {
         </div>
       </InfoCard>
 
-      <ChartColumn marginLeft={56} marginTop={[20, 72]}>
-        {/* Métricas: antes subían 2,5rem y quedaban tapadas por la barra superior. */}
-        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: isMobile ? 'wrap' : 'nowrap', alignItems: 'center', gap: isMobile ? 12 : 32, marginBottom: 18 }}>
+      <ChartColumn>
+        <div style={{ display: 'flex', flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: isMobile ? 12 : 24, marginBottom: 10 }}>
           <Metrica label="Aprobación Prom. Anual" valor={promAprobUlt5} />
           <Metrica label="Fonplata Prom. Anual" valor={promFonplata} />
         </div>
-        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 18, marginBottom: 8, justifyContent: 'center', width: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 18, justifyContent: 'center', width: '100%' }}>
           <span style={{ color: ROJO, fontWeight: 600, fontSize: '1.01rem', letterSpacing: '0.01em' }}>Externo</span>
           <span style={{ color: GRIS, fontWeight: 600, fontSize: '1.01rem', letterSpacing: '0.01em' }}>Interno</span>
         </div>
         <DataStatus loading={loading} error={error}>
-          <GraficoConEtiqueta etiqueta="Plazo > 0 Años" data={datosGraf1} maxWidth={chartWidth} showXAxis={false} extendRefLinesDown />
-          <GraficoConEtiqueta etiqueta="Plazo > 13 Años" data={datosGraf2} maxWidth={chartWidth} showXAxis showXAxisTicksOnly />
+          <ChartArea minHeight={360} mobileHeight={560} align="top">
+            {({ width, height }) => {
+              const chartWidth = Math.min(width - ANCHO_ETIQUETA, 860);
+              const chartHeight = Math.min(Math.floor((height - 8) / 2), 380);
+              return (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <GraficoConEtiqueta etiqueta="Plazo > 0 Años" data={datosGraf1} width={chartWidth} height={chartHeight} showXAxis={false} extendRefLinesDown />
+                  <GraficoConEtiqueta etiqueta="Plazo > 13 Años" data={datosGraf2} width={chartWidth} height={chartHeight} showXAxis showXAxisTicksOnly />
+                </div>
+              );
+            }}
+          </ChartArea>
         </DataStatus>
       </ChartColumn>
     </SlidePage>

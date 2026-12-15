@@ -20,7 +20,7 @@ export default function Tabs({ options, value, onChange, style, label }) {
               cursor: 'pointer',
               color: active ? ROJO : GRIS,
               fontWeight: active ? 700 : 500,
-              fontSize: 18,
+              fontSize: '1.125rem',
               fontFamily: 'inherit',
               lineHeight: 'inherit',
               background: 'none',

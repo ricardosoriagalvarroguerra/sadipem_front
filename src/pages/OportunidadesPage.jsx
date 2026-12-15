@@ -1,8 +1,7 @@
 import { Fragment, useEffect, useState } from 'react';
 import { FaChevronDown, FaChevronRight } from 'react-icons/fa';
-import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import { DETALLES, MUNICIPIOS } from '../data/oportunidades';
-import useWindowSize from '../hooks/useWindowSize';
 import { ROJO } from '../lib/config';
 
 const thStyle = { padding: '8px 6px', fontWeight: 700, color: '#111' };
@@ -41,7 +40,7 @@ function DetalleMunicipio({ detalle }) {
 }
 
 /** Tabla de municipios con filas desplegables para ver financiadores y sectores. */
-function MejoresMunicipiosTable() {
+function MejoresMunicipiosTable({ width, height }) {
   const [abiertos, setAbiertos] = useState(() => new Set());
   const toggle = nombre => setAbiertos(prev => {
     const next = new Set(prev);
@@ -51,7 +50,7 @@ function MejoresMunicipiosTable() {
   });
 
   return (
-    <div style={{ width: '100%', height: 570, background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem', fontSize: 13, overflowY: 'auto', overflowX: 'auto', boxSizing: 'border-box', margin: '0 auto' }}>
+    <div style={{ width, height, background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem', fontSize: 13, overflowY: 'auto', overflowX: 'auto', boxSizing: 'border-box', margin: '0 auto' }}>
       <div style={{ fontWeight: 700, color: ROJO, fontSize: 17, marginBottom: 10, textAlign: 'center', width: '100%' }}>
         Mejores calificaciones por criterios invariables y CAPAG &quot;A&quot;
       </div>
@@ -98,30 +97,28 @@ function MejoresMunicipiosTable() {
 }
 
 export default function OportunidadesPage({ onBack }) {
-  const { width: windowWidth, isMobile } = useWindowSize();
-  const tableWidth = Math.min(730, windowWidth - (isMobile ? 40 : 200));
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   return (
-    <SlidePage onBack={onBack} navTop={[60, 80]}>
+    <SlidePage onBack={onBack}>
       <InfoCard title="Oportunidades">
-        <div style={{ color: '#222', fontSize: '1rem', width: '100%' }}>
-          <span style={{ display: 'block', marginTop: '5em', marginBottom: '5em' }}>
+        <div style={{ color: '#222', fontSize: '1em', width: '100%' }}>
+          <span style={{ display: 'block', marginTop: 'clamp(1.5em, 9vh, 5em)', marginBottom: 'clamp(1.5em, 9vh, 5em)' }}>
             Para <b style={{ color: ROJO }}>FONPLATA</b>, las oportunidades más afines se encuentran en municipios con tickets promedio entre 10 y 50 millones de dólares y sectores como desarrollo urbano, transporte y agua. <b>Marabá</b> resalta como el caso más atractivo por monto y sector. Otros municipios como <b>Valinhos</b>, <b>Vilhena</b> y <b>Ponta Grossa</b> también presentan potencial, aunque sus tickets individuales son algo menores.
           </span>
-          <span style={{ display: 'block', marginTop: '5em', marginBottom: '5em', color: '#888', fontSize: '0.91em' }}>
+          <span style={{ display: 'block', marginTop: 'clamp(1.5em, 9vh, 5em)', marginBottom: 'clamp(1.5em, 9vh, 5em)', color: '#888', fontSize: '0.91em' }}>
             Cabe aclarar que este análisis no constituye una sugerencia de inversión, sino una descripción de los municipios que presentan mayor afinidad con el perfil operativo y el rol que juega FONPLATA en el mercado regional de financiamiento al desarrollo.
           </span>
         </div>
       </InfoCard>
 
-      <ChartColumn marginTop={[20, '3.7rem']} style={{ alignItems: 'center', justifyContent: 'center' }}>
-        <div style={{ width: tableWidth, height: 600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent', overflow: 'hidden', boxSizing: 'border-box', margin: '0 auto' }}>
-          <MejoresMunicipiosTable />
-        </div>
+      <ChartColumn>
+        <ChartArea minHeight={400} mobileHeight={560}>
+          {({ width, height }) => <MejoresMunicipiosTable width={Math.min(width, 820)} height={Math.min(height, 680)} />}
+        </ChartArea>
       </ChartColumn>
     </SlidePage>
   );

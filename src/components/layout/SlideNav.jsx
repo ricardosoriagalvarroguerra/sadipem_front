@@ -22,7 +22,7 @@ const buttonStyle = {
  * Flechas fijas para ir a la diapositiva anterior y a la siguiente.
  * `top` y `bottom` son las distancias al borde como [móvil, escritorio].
  */
-export default function SlideNav({ onBack, onNext, top = [80, 100], bottom = [80, 100] }) {
+export default function SlideNav({ onBack, onNext, top = [84, 100], bottom = [20, 100] }) {
   const { isMobile } = useWindowSize();
   const timer = useRef(null);
 
@@ -38,7 +38,12 @@ export default function SlideNav({ onBack, onNext, top = [80, 100], bottom = [80
   }
 
   const pick = ([mobile, desktop]) => (isMobile ? mobile : desktop);
-  const right = isMobile ? 16 : 32;
+  const right = isMobile ? 12 : 30;
+  // En móvil las flechas quedan sobre el contenido: se les da un fondo blanco.
+  const fondo = isMobile
+    ? { background: 'rgba(255,255,255,0.92)', borderRadius: '50%', padding: 8, boxShadow: '0 2px 8px #0002' }
+    : null;
+  const iconSize = isMobile ? 26 : 36;
 
   return (
     <>
@@ -46,22 +51,22 @@ export default function SlideNav({ onBack, onNext, top = [80, 100], bottom = [80
         <button
           type="button"
           onClick={() => go(0, onBack)}
-          style={{ ...buttonStyle, top: pick(top), right }}
+          style={{ ...buttonStyle, ...fondo, top: pick(top), right }}
           aria-label="Diapositiva anterior"
           title="Diapositiva anterior"
         >
-          <FaArrowUp style={{ fontSize: 36, color: ROJO }} />
+          <FaArrowUp style={{ fontSize: iconSize, color: ROJO }} />
         </button>
       )}
       {onNext && (
         <button
           type="button"
           onClick={() => go(document.body.scrollHeight, onNext)}
-          style={{ ...buttonStyle, bottom: pick(bottom), right }}
+          style={{ ...buttonStyle, ...fondo, bottom: pick(bottom), right }}
           aria-label="Diapositiva siguiente"
           title="Diapositiva siguiente"
         >
-          <FaArrowUp style={{ fontSize: 36, color: ROJO, transform: 'rotate(180deg)' }} />
+          <FaArrowUp style={{ fontSize: iconSize, color: ROJO, transform: 'rotate(180deg)' }} />
         </button>
       )}
     </>
