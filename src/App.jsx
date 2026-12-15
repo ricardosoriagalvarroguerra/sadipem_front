@@ -1,16 +1,27 @@
-import { Routes, Route, useNavigate, Navigate, useLocation } from 'react-router-dom';
-import HomePage from './HomePage';
-import BrasilPage from './BrasilPage';
-import FinanciadorMontosPage from './FinanciadorMontosPage';
-import RegionesFinanciadorPage from './RegionesFinanciadorPage';
-import DescripcionMercadoPage from './DescripcionMercadoPage';
-import ClustersPage from './ClustersPage';
-import OportunidadesPage from './OportunidadesPage';
 import { AnimatePresence, motion } from 'framer-motion';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import BrasilPage from './pages/BrasilPage';
+import ClustersPage from './pages/ClustersPage';
+import DescripcionMercadoPage from './pages/DescripcionMercadoPage';
+import FinanciadorMontosPage from './pages/FinanciadorMontosPage';
+import HomePage from './pages/HomePage';
+import OportunidadesPage from './pages/OportunidadesPage';
+import RegionesFinanciadorPage from './pages/RegionesFinanciadorPage';
+
+// Diapositivas en orden: las flechas de cada una llevan a la anterior y a la siguiente.
+const SLIDES = [
+  { path: '/brasil', Page: BrasilPage },
+  { path: '/financiador-montos', Page: FinanciadorMontosPage },
+  { path: '/regiones-financiador', Page: RegionesFinanciadorPage },
+  { path: '/descripcion-mercado', Page: DescripcionMercadoPage },
+  { path: '/clusters', Page: ClustersPage },
+  { path: '/oportunidades', Page: OportunidadesPage },
+];
 
 export default function App() {
   const navigate = useNavigate();
   const location = useLocation();
+
   return (
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
@@ -23,12 +34,17 @@ export default function App() {
       >
         <Routes location={location}>
           <Route path="/" element={<HomePage />} />
-          <Route path="/brasil" element={<BrasilPage onBack={() => navigate('/')} onNext={() => navigate('/financiador-montos')} />} />
-          <Route path="/financiador-montos" element={<FinanciadorMontosPage onBack={() => navigate('/brasil')} onNext={() => navigate('/regiones-financiador')} />} />
-          <Route path="/regiones-financiador" element={<RegionesFinanciadorPage onBack={() => navigate('/financiador-montos')} onNext={() => navigate('/descripcion-mercado')} />} />
-          <Route path="/descripcion-mercado" element={<DescripcionMercadoPage onBack={() => navigate('/regiones-financiador')} onNext={() => navigate('/clusters')} />} />
-          <Route path="/clusters" element={<ClustersPage onBack={() => navigate('/descripcion-mercado')} onNext={dest => dest === 'oportunidades' ? navigate('/oportunidades') : navigate('/')} />} />
-          <Route path="/oportunidades" element={<OportunidadesPage onBack={() => navigate('/clusters')} />} />
+          {SLIDES.map(({ path, Page }, i) => {
+            const prev = i === 0 ? '/' : SLIDES[i - 1].path;
+            const next = SLIDES[i + 1]?.path;
+            return (
+              <Route
+                key={path}
+                path={path}
+                element={<Page onBack={() => navigate(prev)} onNext={next ? () => navigate(next) : undefined} />}
+              />
+            );
+          })}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </motion.div>

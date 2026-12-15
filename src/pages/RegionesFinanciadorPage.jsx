@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import MapaBrasil from '../components/charts/MapaBrasil';
+import SlidePage, { ChartColumn, InfoCard } from '../components/layout/SlidePage';
+import DataStatus from '../components/ui/DataStatus';
+import { useValoresEnte } from '../hooks/useApi';
+import useWindowSize from '../hooks/useWindowSize';
+import { ROJO } from '../lib/config';
+
+const MODOS = [
+  { value: 'montos', label: 'Montos' },
+  { value: 'financiador', label: 'Financiador' },
+  { value: 'sectores', label: 'Sectores' },
+];
+
+const TEXTOS = {
+  montos: (
+    <>
+      <p>El financiamiento con garantía soberana y a largo plazo se concentra en el <b>Sudeste</b> y el <b>Nordeste</b>, que reúnen el 66.6% del monto aprobado entre 2019 y 2024. Este protagonismo responde a su peso económico y capacidad para estructurar grandes proyectos.</p>
+      <p>El <b>Nordeste</b> lidera en cantidad de operaciones, pero con montos menores, mientras que el <b>Sudeste</b> y el <b>Norte</b> destacan por proyectos de mayor escala. Esto sugiere una estrategia más diversificada en el <b>Nordeste</b> y una orientación a grandes inversiones en las otras regiones.</p>
+      <p><b>Sul</b> y <b>Centro-Oeste</b> tienen una participación marginal, posiblemente por menor demanda o capacidad técnica. El <b>Norte</b>, aunque con pocas operaciones, sobresale por su alto valor promedio, reflejando apuestas estratégicas puntuales. </p>
+    </>
+  ),
+  financiador: (
+    <>
+      <p>En el <b>Sudeste</b>, el financiamiento lo dominan organismos multilaterales como el BID y el BIRF, seguidos por Caixa y el NDB. Su peso refleja la capacidad de la región para atraer y ejecutar operaciones de gran escala.</p>
+      <p>En el <b>Nordeste</b>, el panorama es más plural. Además del BID y el BIRF, destacan CAF, FONPLATA, AFD y BNDES, lo que indica un entorno más competitivo y colaborativo entre multilaterales y bancos regionales.</p>
+      <p>En el <b>Norte</b>, <b>Centro-Oeste</b> y <b>Sul</b>, una sola operación de un actor como BID, BIRF o FONPLATA suele concentrar la mayor parte del financiamiento, evidenciando una menor actividad, pero fuerte dependencia de acuerdos puntuales con grandes acreedores.</p>
+    </>
+  ),
+  sectores: (
+    <>
+      <p><b>En el Sudeste</b>, el financiamiento se concentra principalmente en intermediación financiera, urbanismo y transporte, sectores que dominan el volumen aprobado y reflejan un enfoque en infraestructura urbana y financiera.</p>
+      <p><b>El Nordeste</b> muestra una mayor diversidad sectorial, destacándose urbanismo, transporte, saneamiento y agua potable. Esta región combina muchas operaciones con una orientación clara hacia servicios básicos y modernización territorial.</p>
+      <p><b>En el Norte, Centro-Oeste y Sul</b>, el financiamiento también prioriza urbanismo, saneamiento y agua potable, aunque con variaciones: en el Norte y Centro-Oeste se observan operaciones grandes pero menos frecuentes, mientras que el Sul presenta montos más bajos y proyectos más fragmentados.</p>
+    </>
+  ),
+};
+
+function botonModoStyle(activo) {
+  return {
+    background: activo ? ROJO : '#fff',
+    color: activo ? '#fff' : ROJO,
+    border: `1.5px solid ${ROJO}`,
+    borderRadius: 6,
+    padding: '7px 22px',
+    fontWeight: 600,
+    fontSize: 16,
+    cursor: 'pointer',
+    boxShadow: activo ? `0 2px 8px ${ROJO}22` : 'none',
+    transition: 'all 0.2s',
+  };
+}
+
+export default function RegionesFinanciadorPage({ onBack, onNext }) {
+  const [mapaTipo, setMapaTipo] = useState('montos');
+  const { data: valoresEnte, loading, error } = useValoresEnte();
+  const { width: windowWidth, isMobile } = useWindowSize();
+  const chartWidth = Math.min(800, windowWidth - (isMobile ? 40 : 200));
+
+  return (
+    <SlidePage onBack={onBack} onNext={onNext}>
+      <InfoCard title="Regiones por Financiador">
+        <div role="group" aria-label="Variable del mapa" style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
+          {MODOS.map(modo => (
+            <button
+              key={modo.value}
+              type="button"
+              aria-pressed={mapaTipo === modo.value}
+              onClick={() => setMapaTipo(modo.value)}
+              style={botonModoStyle(mapaTipo === modo.value)}
+            >
+              {modo.label}
+            </button>
+          ))}
+        </div>
+        <div style={{ color: '#222', fontSize: '0.98rem', width: '100%' }}>{TEXTOS[mapaTipo]}</div>
+      </InfoCard>
+
+      <ChartColumn marginLeft={56} marginTop={[60, 100]}>
+        <div style={{ width: '100%', height: 600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent' }}>
+          <DataStatus loading={loading} error={error}>
+            <MapaBrasil width={chartWidth} height={600} valoresEnte={valoresEnte} mapaTipo={mapaTipo} />
+          </DataStatus>
+        </div>
+      </ChartColumn>
+    </SlidePage>
+  );
+}

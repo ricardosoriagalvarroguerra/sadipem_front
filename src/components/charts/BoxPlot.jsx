@@ -1,31 +1,8 @@
 import { useEffect, useRef } from 'react';
 import * as d3 from 'd3';
+import { normalizaAcreedor } from '../../lib/acreedores';
 
-// Acreedores de interés y sus alias
-const acreedoresAlias = {
-  'CAIXA': 'Caixa',
-  'CAIXA ECONOMICA FEDERAL': 'Caixa',
-  'BANCO NACIONAL DE DESENVOLVIMENTO ECONÔMICO E SOCIAL': 'BNDS',
-  'BANCO NACIONAL DE DESENVOLVIMENTO ECONOMICO E SOCIAL': 'BNDS', // sin acento
-  'BNDS': 'BNDS',
-  'FONPLATA': 'FONPLATA',
-  'BANCO INTERAMERICANO DE DESENVOLVIMENTO': 'BID',
-  'BID': 'BID',
-  'NEW DEVELOPMENT BANK': 'NDB',
-  'NDB': 'NDB',
-  'CAF': 'CAF',
-  'BIRF': 'BIRF',
-};
 const acreedoresMostrarDefault = ['Caixa', 'FONPLATA', 'BID', 'NDB', 'CAF', 'BIRF'];
-
-function normalizaAcreedor(nombre) {
-  if (!nombre) return null;
-  const upper = nombre.trim().toUpperCase();
-  for (const key in acreedoresAlias) {
-    if (upper.includes(key)) return acreedoresAlias[key];
-  }
-  return null;
-}
 
 // Color institucional gris
 const colorInstitucional = '#888';
@@ -43,7 +20,7 @@ export default function BoxPlot({ datos, width = 600, height = 380, acreedoresMo
   const ref = useRef();
 
   useEffect(() => {
-    if (!datos.length) return;
+    if (!datos.length) return undefined;
     // Agrupa datos por acreedor normalizado
     const listaAcreedores = acreedoresMostrar || acreedoresMostrarDefault;
     const datosFiltrados = datos
@@ -81,8 +58,6 @@ export default function BoxPlot({ datos, width = 600, height = 380, acreedoresMo
     });
     // Dibuja
     const margin = { top: 40, right: 30, bottom: 60, left: 70 };
-    const plotWidth = width - margin.left - margin.right;
-    const plotHeight = height - margin.top - margin.bottom;
     const svg = d3.select(ref.current);
     svg.selectAll('*').remove();
     svg.attr('width', width).attr('height', height);
@@ -144,7 +119,7 @@ export default function BoxPlot({ datos, width = 600, height = 380, acreedoresMo
         .style('color', '#fff')
         .style('box-shadow', '0 2px 12px rgba(0,0,0,0.10)');
     }
-    boxData.forEach((d, i) => {
+    boxData.forEach(d => {
       if (!d.stats) return;
       const center = x(d.acreedor) + x.bandwidth() / 2;
       // Caja

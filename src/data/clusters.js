@@ -1,10 +1,6 @@
-import { FaArrowUp } from 'react-icons/fa';
-import fonpilogo from './assets/fonpilogo.png';
-import { useEffect, useRef, useState } from 'react';
-import useWindowSize from './hooks/useWindowSize';
-
-// Datos de clusters visualizados con PCA (completo, según el usuario)
-const CLUSTERS_DATA = [
+// Operaciones proyectadas en dos componentes principales (PCA) y su cluster
+// (k-means, 3 grupos). Datos fijos del análisis original; no vienen de la API.
+export const CLUSTERS_DATA = [
   {"PCA1": -0.6267383560042523, "PCA2": 0.42477155073838746, "cluster": 1, "nombre_acreedor": "Banco Regional de Desenvolvimento do Extremo Sul", "sector": "Urban development", "tiempo_prestamo": 22.00684462696783, "tipo_ente": "Município", "valor_usd": 454919.4251023139},
   {"PCA1": -0.8192779757853833, "PCA2": 0.7012183139110065, "cluster": 1, "nombre_acreedor": "Caixa", "sector": "Other", "tiempo_prestamo": 21.71115674195756, "tipo_ente": "Município", "valor_usd": 3505710.911839307},
   {"PCA1": -0.1514567018099446, "PCA2": -1.5141247814332661, "cluster": 0, "nombre_acreedor": "CAF", "sector": "Environmental policy and administrative management", "tiempo_prestamo": 16.0, "tipo_ente": "Município", "valor_usd": 50000000.0},
@@ -184,145 +180,20 @@ const CLUSTERS_DATA = [
   {"PCA1": -0.7765733494160381, "PCA2": -1.384315349620331, "cluster": 0, "nombre_acreedor": "FONPLATA", "sector": "Other", "tiempo_prestamo": 15.00068446269678, "tipo_ente": "Município", "valor_usd": 30000000.0}
 ];
 
-// Paleta de colores para clusters
-const CLUSTER_COLORS = [
-  '#c1121f', // cluster 0
-  '#003049', // cluster 1
-  '#ffb703', // cluster 2
-  
-];
+// Color de cada cluster (índice = número de cluster).
+export const CLUSTER_COLORS = ['#c1121f', '#003049', '#ffb703'];
 
-function ScatterPlotClusters({ data, width = 650, height = 600 }) {
-  const ref = useRef();
-  const [hoveredCluster, setHoveredCluster] = useState(null);
-  useEffect(() => {
-    if (!data || data.length === 0) return;
-    const margin = { top: 30, right: 30, bottom: 50, left: 50 };
-    const w = width - margin.left - margin.right;
-    const h = height - margin.top - margin.bottom;
-    // Limpia SVG
-    const d3 = window.d3;
-    if (!d3) return;
-    const svg = d3.select(ref.current);
-    svg.selectAll('*').remove();
-    // Escalas
-    const xExtent = d3.extent(data, d => d.PCA1);
-    const yExtent = d3.extent(data, d => d.PCA2);
-    const x = d3.scaleLinear().domain(xExtent).range([0, w]).nice();
-    const y = d3.scaleLinear().domain(yExtent).range([h, 0]).nice();
-    // Ejes
-    svg.append('g')
-      .attr('transform', `translate(${margin.left},${margin.top + h})`)
-      .call(d3.axisBottom(x).ticks(8))
-      .call(g => g.selectAll('text').attr('font-size', 13));
-    svg.append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`)
-      .call(d3.axisLeft(y).ticks(8))
-      .call(g => g.selectAll('text').attr('font-size', 13));
-    // Etiquetas de ejes
-    svg.append('text')
-      .attr('x', margin.left + w / 2)
-      .attr('y', margin.top + h + 38)
-      .attr('text-anchor', 'middle')
-      .attr('fill', '#333')
-      .attr('font-size', 15)
-      .text('PCA 1');
-    svg.append('text')
-      .attr('x', margin.left - 36)
-      .attr('y', margin.top + h / 2)
-      .attr('text-anchor', 'middle')
-      .attr('fill', '#333')
-      .attr('font-size', 15)
-      .attr('transform', `rotate(-90,${margin.left - 36},${margin.top + h / 2})`)
-      .text('PCA 2');
-    // Tooltip
-    let tooltip = d3.select('body').selectAll('.d3-tooltip-cluster').data([null]).join('div')
-      .attr('class', 'd3-tooltip-cluster')
-      .style('position', 'absolute')
-      .style('background', 'rgba(255,255,255,0.97)')
-      .style('border', '1.5px solid #c1121f')
-      .style('border-radius', '7px')
-      .style('padding', '10px 16px')
-      .style('font-size', '13px')
-      .style('pointer-events', 'none')
-      .style('z-index', 2000)
-      .style('color', '#222')
-      .style('display', 'none');
-    // Puntos
-    svg.append('g')
-      .attr('transform', `translate(${margin.left},${margin.top})`)
-      .selectAll('circle')
-      .data(data)
-      .join('circle')
-      .attr('cx', d => x(d.PCA1))
-      .attr('cy', d => y(d.PCA2))
-      .attr('r', 8)
-      .attr('fill', d => CLUSTER_COLORS[d.cluster % CLUSTER_COLORS.length])
-      .attr('stroke', '#222')
-      .attr('stroke-width', 1.2)
-      .attr('opacity', d =>
-        hoveredCluster === null ? 0.85 : (d.cluster === hoveredCluster ? 1 : 0.2)
-      )
-      .on('mousemove', function(event, d) {
-        setHoveredCluster(d.cluster);
-        tooltip
-          .style('display', 'block')
-          .html(
-            `<b>${d.nombre_acreedor}</b><br/>` +
-            `<span style='color:#888'>Sector:</span> ${d.sector}<br/>` +
-            `<span style='color:#888'>Tipo ente:</span> ${d.tipo_ente}<br/>` +
-            `<span style='color:#888'>Tiempo préstamo:</span> ${d.tiempo_prestamo.toFixed(2)}<br/>` +
-            `<span style='color:#888'>USD:</span> $${d.valor_usd.toLocaleString('es-ES', {maximumFractionDigits:0})}`
-          )
-          .style('left', (event.pageX + 18) + 'px')
-          .style('top', (event.pageY - 24) + 'px');
-        d3.select(this).attr('stroke-width', 3).attr('opacity', 1);
-      })
-      .on('mouseleave', function() {
-        setHoveredCluster(null);
-        tooltip.style('display', 'none');
-        d3.select(this).attr('stroke-width', 1.2).attr('opacity', 0.85);
-      });
-    // Leyenda de clusters
-    const clusters = Array.from(new Set(data.map(d => d.cluster))).sort();
-    svg.append('g')
-      .attr('transform', `translate(${margin.left + 10},${margin.top + 10})`)
-      .selectAll('legend')
-      .data(clusters)
-      .join('g')
-      .attr('transform', (d, i) => `translate(0,${i * 26})`)
-      .each(function(d, i) {
-        d3.select(this).append('rect')
-          .attr('x', 0)
-          .attr('y', 0)
-          .attr('width', 18)
-          .attr('height', 18)
-          .attr('fill', CLUSTER_COLORS[d % CLUSTER_COLORS.length])
-          .attr('stroke', '#222');
-        d3.select(this).append('text')
-          .attr('x', 26)
-          .attr('y', 13)
-          .attr('font-size', 14)
-          .attr('fill', '#222')
-          .text('Cluster ' + d);
-      });
-    // Limpia tooltip al desmontar
-    return () => { tooltip.remove(); };
-  }, [data, width, height, hoveredCluster]);
-  return <svg ref={ref} width={width} height={height} style={{ display: 'block' }} />;
-}
-
-// Tabla de insights para clusters
-const CLUSTER_INSIGHTS = [
+// Resumen de cada cluster para la tabla de Insights.
+export const CLUSTER_INSIGHTS = [
   {
     cluster: 0,
     color: '#c1121f',
     nombre: 'Desarrollo Urbano y Saneamiento',
     monto: '51,7 millones',
     plazo: '16,7',
-    deudor: '72% Municipios<br/>28% Estados',
-    sectores: 'Urban development (32%)<br/>Other (23%)<br/>Transport (11%)<br/>Sanitation (11%)<br/>Water supply (7%)',
-    acreedores: 'CAF (37%)<br/>FONPLATA (25%)<br/>BNDES (7%)',
+    deudor: ['72% Municipios', '28% Estados'],
+    sectores: ['Urban development (32%)', 'Other (23%)', 'Transport (11%)', 'Sanitation (11%)', 'Water supply (7%)'],
+    acreedores: ['CAF (37%)', 'FONPLATA (25%)', 'BNDES (7%)'],
     insight: 'Proyectos urbanos y sanitarios, de monto medio-alto, con fuerte cofinanciamiento internacional y enfoque regional.'
   },
   {
@@ -331,9 +202,9 @@ const CLUSTER_INSIGHTS = [
     nombre: 'Crédito Municipal Tradicional',
     monto: '3,5 millones',
     plazo: '21,3',
-    deudor: '99% Municipios',
-    sectores: 'Transport policy (56%)<br/>Other (25%)<br/>Financieros (5%)<br/>Urban development (4%)',
-    acreedores: 'Caixa (84%)<br/>Regional Extremo Sul (8%)',
+    deudor: ['99% Municipios'],
+    sectores: ['Transport policy (56%)', 'Other (25%)', 'Financieros (5%)', 'Urban development (4%)'],
+    acreedores: ['Caixa (84%)', 'Regional Extremo Sul (8%)'],
     insight: 'Perfil clásico: municipios, bajo monto, infraestructura/transporte, Caixa como actor casi único.'
   },
   {
@@ -342,245 +213,9 @@ const CLUSTER_INSIGHTS = [
     nombre: 'Mega-Proyectos Estatales',
     monto: '74,3 millones',
     plazo: '25,4',
-    deudor: '70% Estados<br/>30% Municipios',
-    sectores: 'Other (40%)<br/>Transport (21%)<br/>Urban development (14%)<br/>Medical services (7%)',
-    acreedores: 'BID (74%)<br/>BIRF (21%)',
+    deudor: ['70% Estados', '30% Municipios'],
+    sectores: ['Other (40%)', 'Transport (21%)', 'Urban development (14%)', 'Medical services (7%)'],
+    acreedores: ['BID (74%)', 'BIRF (21%)'],
     insight: 'Mega-operaciones estatales: gran escala, largo plazo, multilaterales dominantes, desarrollo regional/sectorial.'
   }
 ];
-
-function ClusterInsightsTable() {
-  return (
-    <div style={{ width: 750, height: 480, margin: '0 auto', background: '#fff', borderRadius: 10, boxShadow: '0 4px 24px #0001', padding: '1.2rem 1.2rem 1.2rem 1.2rem', fontSize: 12, overflowY: 'auto', overflowX: 'auto', display: 'flex', alignItems: 'flex-start', justifyContent: 'center' }}>
-      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-        <thead>
-          <tr style={{ background: '#f7f7f9' }}>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Cluster</th>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Monto Promedio (USD)</th>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Plazo Promedio (años)</th>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Deudor</th>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Sectores Principales</th>
-            <th style={{ textAlign: 'left', padding: '8px 6px', fontWeight: 700, color: '#111', fontSize: 12 }}>Acreedores Principales</th>
-          </tr>
-        </thead>
-        <tbody>
-          {CLUSTER_INSIGHTS.map(row => (
-            <tr
-              key={row.cluster}
-              style={{ borderBottom: '1px solid #eee', background: '#fff', transition: 'background 0.18s' }}
-              onMouseEnter={e => { e.currentTarget.style.background = '#f3f3f7'; e.currentTarget.style.cursor = 'pointer'; }}
-              onMouseLeave={e => { e.currentTarget.style.background = '#fff'; e.currentTarget.style.cursor = 'default'; }}
-            >
-              <td style={{ padding: '8px 6px', fontWeight: 600, color: row.color, fontSize: 12 }}> 
-                {row.cluster}: {row.nombre}
-              </td>
-              <td style={{ padding: '8px 6px', fontWeight: 400 }}>{row.monto}</td>
-              <td style={{ padding: '8px 6px', fontWeight: 400 }}>{parseInt(row.plazo, 10)}</td>
-              <td style={{ padding: '8px 6px', fontWeight: 400 }} dangerouslySetInnerHTML={{__html: row.deudor}} />
-              <td style={{ padding: '8px 6px', fontWeight: 400 }} dangerouslySetInnerHTML={{__html: row.sectores}} />
-              <td style={{ padding: '8px 6px', fontWeight: 400 }} dangerouslySetInnerHTML={{__html: row.acreedores}} />
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-export default function ClustersPage({ onBack, onNext }) {
-  // No se usa API, los datos están embebidos
-  const [vista, setVista] = useState('clusters'); // Siempre inicia en clusters
-  const [d3Ready, setD3Ready] = useState(!!window.d3);
-  const { width: windowWidth } = useWindowSize();
-  const isMobile = windowWidth < 768;
-  const chartWidth = Math.min(750, windowWidth - (isMobile ? 40 : 200));
-  useEffect(() => {
-    if (!window.d3) {
-      const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js';
-      script.async = true;
-      script.onload = () => setD3Ready(true);
-      document.body.appendChild(script);
-      return () => { document.body.removeChild(script); };
-    } else {
-      setD3Ready(true);
-    }
-  }, []);
-  return (
-    <div style={{ background: '#f7f7f9', padding: '0', position: 'relative' }}>
-      {/* Barra superior con logo y botón */}
-      <div style={{
-        width: '100%',
-        boxSizing: 'border-box',
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        zIndex: 20,
-        background: '#fff',
-        boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '0.5rem 3.5rem 0.5rem 2.5rem',
-        minHeight: 72,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
-          <img src={fonpilogo} alt="Fonplata Logo" style={{ height: 48, marginRight: 12 }} />
-        </div>
-        <a
-          href="https://sadipemxfonplata.streamlit.app"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            color: '#c1121f',
-            fontWeight: 400,
-            fontSize: '1.13rem',
-            textDecoration: 'none',
-            padding: 0,
-            background: 'none',
-            border: 'none',
-            outline: 'none',
-            cursor: 'pointer',
-            letterSpacing: '0.01em',
-            whiteSpace: 'nowrap',
-          }}
-        >
-          Explorar Datos
-        </a>
-      </div>
-      <div style={{ paddingTop: 12 }} />
-      {/* Botón de flecha arriba */}
-      <div
-        onClick={() => {
-          window.scrollTo({ top: 0, behavior: 'smooth' });
-          setTimeout(() => {
-            if (onBack) onBack();
-          }, 1000);
-        }}
-        style={{
-          position: 'fixed',
-          top: isMobile ? 60 : 80,
-          right: isMobile ? 16 : 32,
-          cursor: 'pointer',
-          zIndex: 2000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'none',
-          border: 'none',
-          padding: 0,
-        }}
-        aria-label="Volver arriba"
-        title="Volver arriba"
-      >
-        <FaArrowUp style={{ fontSize: 36, color: '#c1121f' }} />
-      </div>
-      {/* Botón de flecha abajo */}
-      <div
-        onClick={() => {
-          window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-          setTimeout(() => {
-            if (onNext) onNext('oportunidades');
-          }, 1000);
-        }}
-        style={{
-          position: 'fixed',
-          bottom: isMobile ? 40 : 40,
-          right: isMobile ? 16 : 32,
-          cursor: 'pointer',
-          zIndex: 2000,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          background: 'none',
-          border: 'none',
-          padding: 0,
-        }}
-        aria-label="Ir a siguiente slide"
-        title="Ir a siguiente slide"
-      >
-        <FaArrowUp style={{ fontSize: 36, color: '#c1121f', transform: 'rotate(180deg)' }} />
-      </div>
-      <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? '1.5rem' : '2.5rem', alignItems: 'stretch', maxWidth: 1400, margin: '0 auto', padding: '0', flexWrap: 'wrap', height: isMobile ? 'auto' : 'calc(100vh - 72px)' }}>
-        {/* Izquierda: Card descriptivo con título y texto */}
-        <div
-          style={{
-            flex: 1,
-            minWidth: isMobile ? '100%' : 320,
-            maxWidth: isMobile ? '100%' : 480,
-            background: '#fff',
-            borderRadius: 0,
-            boxShadow: '0 4px 24px #0001',
-            border: 'none',
-            marginLeft: 0,
-            marginTop: isMobile ? '1.5rem' : '3.7rem',
-            marginBottom: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-start',
-            padding: '2.5rem 2rem 2rem 2rem',
-            boxSizing: 'border-box',
-            height: isMobile ? 'auto' : '100%',
-            minHeight: isMobile ? 'auto' : '100%',
-            position: 'relative',
-            zIndex: 2,
-            width: '100%',
-            gap: '1.2rem',
-            justifyContent: 'flex-start',
-          }}
-        >
-          <h2 style={{ color: '#c1121f', fontWeight: 700, fontSize: '2rem', margin: '0 0 0.7rem 0', padding: 0, width: '100%' }}>
-            Mercado Tripartito
-          </h2>
-          <div style={{ color: '#444', fontSize: '1.04rem', marginBottom: 18, lineHeight: 1.6 }}>
-            El primer grupo incluye operaciones <b>urbanas y sanitarias</b> de mayor tamaño (72% municipios, 28% estados), con USD 51,7 millones de monto promedio y 16,7 años de plazo. <b>Destacan CAF y FONPLATA</b> como principales acreedores (37% y 25%), financiando desarrollo urbano, saneamiento y agua.<br /><br />
-            El segundo grupo agrupa los <b>créditos municipales clásicos</b>: 99% municipios, con montos promedio de USD 3,5 millones y plazos de 21 años, enfocados sobre todo en transporte (56%) y financiados casi exclusivamente por Caixa (84%).<br /><br />
-            El tercer grupo reúne los <b>mega-proyectos estatales</b> (70% estados, 30% municipios grandes), de USD 74,3 millones promedio y 25 años de plazo, con fuerte concentración en BID (74%) y BIRF (21%) como financiadores y enfoque en proyectos multifocales, transporte y salud.
-          </div>
-        </div>
-        {/* Derecha: Header con título y botones alineados, y espacio para gráficos o insights */}
-        <div style={{ flex: 1, minWidth: isMobile ? '100%' : 300, maxWidth: isMobile ? '100%' : 700, display: 'flex', flexDirection: 'column', gap: 8, marginLeft: isMobile ? 0 : 0, paddingTop: 0, paddingLeft: 0, marginTop: isMobile ? 20 : '3.7rem' }}>
-          {/* Header: solo los botones, sin título duplicado */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 24, width: '100%' }}>
-            <div style={{ display: 'flex', gap: 32 }}>
-              <span
-                onClick={() => setVista('clusters')}
-                style={{
-                  cursor: 'pointer',
-                  color: vista === 'clusters' ? '#c1121f' : '#888',
-                  fontWeight: vista === 'clusters' ? 700 : 500,
-                  fontSize: 18,
-                  borderBottom: vista === 'clusters' ? '3px solid #c1121f' : '2px solid transparent',
-                  padding: '4px 0',
-                  transition: 'color 0.2s, border-bottom 0.2s',
-                  letterSpacing: '0.01em',
-                }}
-              >Clusters</span>
-              <span
-                onClick={() => setVista('insights')}
-                style={{
-                  cursor: 'pointer',
-                  color: vista === 'insights' ? '#c1121f' : '#888',
-                  fontWeight: vista === 'insights' ? 700 : 500,
-                  fontSize: 18,
-                  borderBottom: vista === 'insights' ? '3px solid #c1121f' : '2px solid transparent',
-                  padding: '4px 0',
-                  transition: 'color 0.2s, border-bottom 0.2s',
-                  letterSpacing: '0.01em',
-                }}
-              >Insights</span>
-            </div>
-          </div>
-          {/* Visualización: gráfico o tabla, ambos del mismo tamaño visual */}
-          <div style={{ width: '100%', height: 600, borderRadius: 8, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#888', fontSize: '1.2rem', background: 'transparent' }}>
-            {vista === 'clusters' ? (
-              d3Ready ? <ScatterPlotClusters data={CLUSTERS_DATA} width={chartWidth} height={600} /> : <div style={{color:'#888', fontSize:16}}>Cargando gráfico...</div>
-            ) : (
-              <div style={{ width: '100%' }}><ClusterInsightsTable /></div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-} 

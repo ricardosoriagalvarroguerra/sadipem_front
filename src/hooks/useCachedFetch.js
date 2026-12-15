@@ -1,76 +1,61 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
+// Respuestas ya recibidas y pedidos en curso, por URL, compartidos entre páginas.
 const responseCache = new Map();
+const inflight = new Map();
+
+function fetchJson(url) {
+  if (responseCache.has(url)) return Promise.resolve(responseCache.get(url));
+  if (!inflight.has(url)) {
+    const promise = fetch(url)
+      .then(response => {
+        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
+        return response.json();
+      })
+      .then(json => {
+        responseCache.set(url, json);
+        return json;
+      })
+      .finally(() => inflight.delete(url));
+    inflight.set(url, promise);
+  }
+  return inflight.get(url);
+}
 
 /**
- * Simple fetch hook with in-memory caching to avoid refetching the same GET requests.
- * Returns the cached value immediately when available and keeps track of the loading state.
+ * GET con caché en memoria: cada URL se pide una sola vez por sesión, aunque
+ * varias páginas o componentes la usen a la vez.
  */
-export default function useCachedFetch(url, { enabled = true, initialData = null } = {}) {
-  const cacheKey = useMemo(() => (url && enabled ? url : null), [url, enabled]);
-  const [data, setData] = useState(() => {
-    if (cacheKey && responseCache.has(cacheKey)) {
-      return responseCache.get(cacheKey);
-    }
-    return initialData ?? null;
-  });
-  const [loading, setLoading] = useState(() => Boolean(cacheKey && !responseCache.has(cacheKey) && initialData === null));
-  const [error, setError] = useState(null);
+export default function useCachedFetch(url, { enabled = true } = {}) {
+  const cacheKey = url && enabled ? url : null;
+  const [state, setState] = useState(() => ({
+    key: cacheKey,
+    data: cacheKey ? responseCache.get(cacheKey) ?? null : null,
+    error: null,
+  }));
   const [reloadIndex, setReloadIndex] = useState(0);
 
   useEffect(() => {
-    if (!cacheKey) {
-      setLoading(false);
-      return;
-    }
-
-    let isMounted = true;
-
-    const fetchData = async () => {
-      if (responseCache.has(cacheKey)) {
-        setData(responseCache.get(cacheKey));
-        setLoading(false);
-        setError(null);
-        return;
-      }
-
-      setLoading(true);
-      try {
-        const response = await fetch(cacheKey);
-        if (!response.ok) {
-          throw new Error(`Request failed with status ${response.status}`);
-        }
-        const json = await response.json();
-        responseCache.set(cacheKey, json);
-        if (isMounted) {
-          setData(json);
-          setError(null);
-        }
-      } catch (err) {
-        if (isMounted) {
-          setError(err);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchData();
-
+    if (!cacheKey) return undefined;
+    let active = true;
+    fetchJson(cacheKey).then(
+      data => active && setState({ key: cacheKey, data, error: null }),
+      error => active && setState({ key: cacheKey, data: null, error }),
+    );
     return () => {
-      isMounted = false;
+      active = false;
     };
   }, [cacheKey, reloadIndex]);
 
-  const refetch = useCallback((force = false) => {
+  const refetch = useCallback(() => {
     if (!cacheKey) return;
-    if (force) {
-      responseCache.delete(cacheKey);
-    }
+    responseCache.delete(cacheKey);
     setReloadIndex(index => index + 1);
   }, [cacheKey]);
 
-  return { data, loading, error, refetch };
+  // Si cambió la URL, el estado guardado es de la anterior: no se devuelve.
+  const current = state.key === cacheKey;
+  const data = current ? state.data : responseCache.get(cacheKey) ?? null;
+  const error = current ? state.error : null;
+  return { data, error, loading: Boolean(cacheKey) && data === null && !error, refetch };
 }

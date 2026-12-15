@@ -1,11 +1,16 @@
+/*
+ * Estilos globales. El sitio es solo de tema claro: se quitaron los colores de
+ * modo oscuro de la plantilla de Vite, que en equipos con tema oscuro ponían
+ * texto blanco y controles nativos oscuros sobre el fondo claro.
+ */
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
-  color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+  color-scheme: light;
+  color: #213547;
+  background-color: #f7f7f9;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -19,14 +24,14 @@ a {
   text-decoration: inherit;
 }
 a:hover {
-  color: #535bf2;
+  color: #747bff;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #f7f7f9 !important;
+  background: #f7f7f9;
 }
 
 h1 {
@@ -41,27 +46,70 @@ button {
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  background-color: #f9f9f9;
   cursor: pointer;
   transition: border-color 0.25s;
 }
-button:hover {
-  border-color: #646cff;
+button:disabled {
+  cursor: not-allowed;
 }
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+/* Anillo de foco solo al navegar con teclado, no al hacer clic. */
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #c1121f;
+  outline-offset: 2px;
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
+/* Filas de tabla que se resaltan al pasar el mouse. */
+.fila-resaltable {
+  background: #fff;
+  transition: background 0.18s;
+}
+.fila-resaltable:hover {
+  background: #f3f3f7;
+}
+
+/*
+ * Slider vertical del máximo del eje Y (Descripción de Mercado). Se orienta con
+ * writing-mode: el valor `appearance: slider-vertical` que usaba está obsoleto
+ * y Chrome lo va a quitar.
+ */
+input.slider-ymax[type='range'] {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  background: transparent;
+  margin: 0;
+  padding: 0;
+}
+input.slider-ymax[type='range']::-webkit-slider-runnable-track {
+  width: 8px;
+  height: 500px;
+  background: #eee;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #0001;
+}
+input.slider-ymax[type='range']::-moz-range-track {
+  width: 8px;
+  height: 500px;
+  background: #eee;
+  border-radius: 8px;
+  box-shadow: 0 1px 4px #0001;
+}
+input.slider-ymax[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 38px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 2px 8px #c1121f33;
+  border: 2px solid #c1121f;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

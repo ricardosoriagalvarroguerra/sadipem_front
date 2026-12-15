@@ -1,15 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { MOBILE_BREAKPOINT } from '../lib/config';
 
+function readSize() {
+  return { width: window.innerWidth, height: window.innerHeight };
+}
+
+/**
+ * Tamaño de la ventana. Agrupa los eventos de resize en un frame: los gráficos
+ * de D3 se redibujan con cada cambio y antes lo hacían decenas de veces por segundo.
+ */
 export default function useWindowSize() {
-  const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+  const [size, setSize] = useState(readSize);
 
   useEffect(() => {
+    let frame = 0;
     function handleResize() {
-      setSize({ width: window.innerWidth, height: window.innerHeight });
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setSize(readSize()));
     }
     window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', handleResize);
+    };
   }, []);
 
-  return size;
+  return { ...size, isMobile: size.width < MOBILE_BREAKPOINT };
 }
