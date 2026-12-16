@@ -1,5 +1,5 @@
 import { API_URL } from '../lib/config';
-import useCachedFetch from './useCachedFetch';
+import useCachedFetch, { fetchJson } from './useCachedFetch';
 
 const SIN_DATOS = [];
 
@@ -34,4 +34,20 @@ export function useDatosExplorar() {
   const explorar = useCachedFetch(`${API_URL}/api/explorar`);
   const completo = useCachedFetch(`${API_URL}/api/datos`, { enabled: Boolean(explorar.error) });
   return lista(explorar.error ? completo : explorar);
+}
+
+const URL_DESCRIPCIONES = `${API_URL}/api/explorar/descripciones`;
+
+/**
+ * Descripciones de las operaciones ({ id: texto }), aparte porque pesan más
+ * que el resto de las columnas juntas. Solo se piden cuando `enabled`.
+ */
+export function useDescripciones(enabled) {
+  const { data, loading, error } = useCachedFetch(URL_DESCRIPCIONES, { enabled });
+  return { data: data && typeof data === 'object' && !Array.isArray(data) ? data : null, loading, error };
+}
+
+/** Lo mismo, como promesa (para la descarga CSV). Si falla, devuelve null. */
+export function cargarDescripciones() {
+  return fetchJson(URL_DESCRIPCIONES).catch(() => null);
 }

@@ -7,7 +7,7 @@ import DataStatus from '../components/ui/DataStatus';
 import Leyenda from '../components/ui/Leyenda';
 import StatTile from '../components/ui/StatTile';
 import TablaOperaciones from '../components/ui/TablaOperaciones';
-import { useDatosExplorar } from '../hooks/useApi';
+import { cargarDescripciones, useDatosExplorar, useDescripciones } from '../hooks/useApi';
 import useElementSize from '../hooks/useElementSize';
 import useWindowSize from '../hooks/useWindowSize';
 import { FONDO, TOPBAR_HEIGHT } from '../lib/config';
@@ -95,7 +95,10 @@ export default function ExplorarPage() {
   }
   const setFiltro = k => v => setFiltros({ [k]: v });
 
-  const operaciones = useMemo(() => prepararOperaciones(data), [data]);
+  // Las descripciones se piden solo al buscar, abrir un detalle o descargar.
+  const [pedirDescripciones, setPedirDescripciones] = useState(false);
+  const descripciones = useDescripciones(pedirDescripciones || Boolean(filtros.q));
+  const operaciones = useMemo(() => prepararOperaciones(data, descripciones.data), [data, descripciones.data]);
   const opciones = useMemo(() => opcionesFiltros(operaciones), [operaciones]);
   const filtradas = useMemo(() => filtrar(operaciones, filtrosDiferidos), [operaciones, filtrosDiferidos]);
   // Cada gráfico ignora su propio filtro, para que se vea lo elegido en su contexto.
@@ -170,7 +173,11 @@ export default function ExplorarPage() {
               type="button"
               className="boton-primario"
               disabled={!filtradas.length}
-              onClick={() => descargar(`sadipem-operaciones-${hoy}.csv`, aCSV(filtradas))}
+              onClick={async () => {
+                const desc = descripciones.data ?? await cargarDescripciones();
+                const conDescripcion = desc ? filtradas.map(o => (o.descripcion ? o : { ...o, descripcion: desc[o.id] ?? null })) : filtradas;
+                descargar(`sadipem-operaciones-${hoy}.csv`, aCSV(conDescripcion));
+              }}
               title="CSV separado por punto y coma, con coma decimal (Excel en español)"
             >
               Descargar CSV ({filtradas.length.toLocaleString('es-ES')})
@@ -227,7 +234,13 @@ export default function ExplorarPage() {
               </div>
 
               <section style={tarjeta} aria-label="Operaciones">
-                <TablaOperaciones operaciones={filtradas} pagina={pagina} onPagina={setPagina} />
+                <TablaOperaciones
+                  operaciones={filtradas}
+                  pagina={pagina}
+                  onPagina={setPagina}
+                  onDetalle={() => setPedirDescripciones(true)}
+                  cargandoDescripciones={descripciones.loading}
+                />
               </section>
             </>
           )}

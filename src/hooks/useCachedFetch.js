@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 const responseCache = new Map();
 const inflight = new Map();
 
-function fetchJson(url) {
+/** GET con la misma caché que el hook, para usar fuera de un componente. */
+export function fetchJson(url) {
   if (responseCache.has(url)) return Promise.resolve(responseCache.get(url));
   if (!inflight.has(url)) {
     const promise = fetch(url)

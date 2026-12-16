@@ -17,7 +17,7 @@ const COLUMNAS = [
 const TAMANOS = [25, 50, 100];
 const fmtFecha = f => (f ? f.split('-').reverse().join('/') : '—');
 
-function Detalle({ op, columnas }) {
+function Detalle({ op, columnas, cargandoDescripcion }) {
   const campos = [
     ['Acreedor', op.acreedor],
     ['Tipo de acreedor', op.tipoAcreedor],
@@ -40,10 +40,12 @@ function Detalle({ op, columnas }) {
             </div>
           ))}
         </dl>
-        {op.descripcion && (
+        {op.descripcion ? (
           <p style={{ margin: '10px 0 0', fontSize: 13, color: TINTA.primaria, maxWidth: 900 }}>
             <span style={{ color: TINTA.secundaria }}>Descripción: </span>{op.descripcion}
           </p>
+        ) : cargandoDescripcion && (
+          <p role="status" style={{ margin: '10px 0 0', fontSize: 13, color: TINTA.secundaria }}>Cargando descripción…</p>
         )}
       </td>
     </tr>
@@ -51,7 +53,7 @@ function Detalle({ op, columnas }) {
 }
 
 /** Tabla de operaciones: orden por columna, paginación y detalle desplegable. */
-export default function TablaOperaciones({ operaciones, pagina, onPagina }) {
+export default function TablaOperaciones({ operaciones, pagina, onPagina, onDetalle, cargandoDescripciones = false }) {
   const [sort, setSort] = useState({ key: 'fecha', dir: 'desc' });
   const [tamano, setTamano] = useState(25);
   const [abiertas, setAbiertas] = useState(() => new Set());
@@ -79,12 +81,15 @@ export default function TablaOperaciones({ operaciones, pagina, onPagina }) {
       : { key: col.key, dir: col.numeric || col.key === 'fecha' ? 'desc' : 'asc' }));
     onPagina(1);
   };
-  const toggle = id => setAbiertas(prev => {
-    const next = new Set(prev);
-    if (next.has(id)) next.delete(id);
-    else next.add(id);
-    return next;
-  });
+  const toggle = id => {
+    if (!abiertas.has(id)) onDetalle?.();
+    setAbiertas(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
 
   return (
     <div>
@@ -136,7 +141,7 @@ export default function TablaOperaciones({ operaciones, pagina, onPagina }) {
                     <td className="num">{op.plazo != null ? `${op.plazo.toLocaleString('es-ES', { maximumFractionDigits: 1 })} años` : '—'}</td>
                     <td>{op.garantia === 'Si' ? 'Sí' : op.garantia || '—'}</td>
                   </tr>
-                  {abierta && <Detalle op={op} columnas={COLUMNAS.length} />}
+                  {abierta && <Detalle op={op} columnas={COLUMNAS.length} cargandoDescripcion={cargandoDescripciones} />}
                 </Fragment>
               );
             })}

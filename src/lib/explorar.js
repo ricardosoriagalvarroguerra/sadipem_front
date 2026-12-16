@@ -4,10 +4,15 @@ import { getYear, normalizarNombre } from './format';
 
 const ORDEN_REGIONES = ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul'];
 
-/** Fila de la API → operación con nombres de campo cómodos y texto para buscar. */
-export function prepararOperaciones(filas) {
+/**
+ * Fila de la API → operación con nombres de campo cómodos y texto para buscar.
+ * `descripciones` ({ id: texto }) viene aparte de /api/explorar/descripciones;
+ * /api/datos (el respaldo) ya trae la descripción en cada fila.
+ */
+export function prepararOperaciones(filas, descripciones = null) {
   return filas.map((d, i) => {
     const acreedor = d.nombre_acreedor || '—';
+    const descripcion = d.descripcion || descripciones?.[d.id] || null;
     return {
       id: d.id ?? String(i),
       year: getYear(d.fecha_contratacion),
@@ -29,8 +34,8 @@ export function prepararOperaciones(filas) {
       valor: d.valor ?? null,
       estado: d.estado || null,
       fechaFin: d.fecha_finalizacion || null,
-      descripcion: d.descripcion || null,
-      texto: normalizarNombre([d.ente, acreedor, d.descripcion, d.sector, d.uf].filter(Boolean).join(' ')),
+      descripcion,
+      texto: normalizarNombre([d.ente, acreedor, descripcion, d.sector, d.uf].filter(Boolean).join(' ')),
     };
   });
 }
