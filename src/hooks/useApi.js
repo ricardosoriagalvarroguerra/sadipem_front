@@ -24,3 +24,14 @@ export function useDatos() {
 export function useValoresEnte() {
   return lista(useCachedFetch(`${API_URL}/api/valores_ente`));
 }
+
+/**
+ * Operaciones para el explorador. Usa /api/explorar (todas las operaciones,
+ * con las columnas útiles para explorar) y, si esa ruta falla o todavía no
+ * existe, /api/datos (2018–2024, todas las columnas).
+ */
+export function useDatosExplorar() {
+  const explorar = useCachedFetch(`${API_URL}/api/explorar`);
+  const completo = useCachedFetch(`${API_URL}/api/datos`, { enabled: Boolean(explorar.error) });
+  return lista(explorar.error ? completo : explorar);
+}

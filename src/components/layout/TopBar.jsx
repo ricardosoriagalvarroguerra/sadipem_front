@@ -1,5 +1,6 @@
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import fonpilogo from '../../assets/fonpilogo.png';
-import { EXPLORAR_DATOS_URL, ROJO, TOPBAR_HEIGHT } from '../../lib/config';
+import { ROJO, TOPBAR_HEIGHT } from '../../lib/config';
 
 const barStyle = {
   width: '100%',
@@ -13,34 +14,41 @@ const barStyle = {
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'space-between',
-  padding: '0.5rem 3.5rem 0.5rem 2.5rem',
+  gap: 16,
+  padding: '0.5rem clamp(1rem, 3.5vw, 3.5rem) 0.5rem clamp(1rem, 2.5vw, 2.5rem)',
   minHeight: TOPBAR_HEIGHT,
 };
 
-const linkStyle = {
+const linkStyle = ({ isActive }) => ({
   color: ROJO,
-  fontWeight: 400,
-  fontSize: '1.13rem',
+  fontWeight: isActive ? 600 : 400,
+  fontSize: '1.05rem',
   textDecoration: 'none',
-  padding: 0,
-  background: 'none',
-  border: 'none',
-  outline: 'none',
-  cursor: 'pointer',
   letterSpacing: '0.01em',
   whiteSpace: 'nowrap',
-};
+  padding: '6px 2px',
+  borderBottom: `2px solid ${isActive ? ROJO : 'transparent'}`,
+});
 
-/** Barra superior fija con el logo y el enlace a la app de exploración de datos. */
+// "Presentación" queda activo en cualquiera de las diapositivas.
+const RUTAS_PRESENTACION = ['/brasil', '/financiador-montos', '/regiones-financiador', '/descripcion-mercado', '/clusters', '/oportunidades'];
+
+/** Barra superior fija: logo (vuelve al inicio) y enlaces a la presentación y al explorador. */
 export default function TopBar() {
+  const { pathname } = useLocation();
   return (
     <header style={barStyle}>
-      <div style={{ display: 'flex', alignItems: 'center' }}>
+      <Link to="/" aria-label="Inicio" style={{ display: 'flex', alignItems: 'center' }}>
         <img src={fonpilogo} alt="FONPLATA" style={{ height: 48, marginRight: 12 }} />
-      </div>
-      <a href={EXPLORAR_DATOS_URL} target="_blank" rel="noopener noreferrer" style={linkStyle}>
-        Explorar Datos
-      </a>
+      </Link>
+      <nav aria-label="Secciones" style={{ display: 'flex', alignItems: 'center', gap: 'clamp(12px, 2.5vw, 32px)' }}>
+        <NavLink to="/brasil" style={() => linkStyle({ isActive: RUTAS_PRESENTACION.includes(pathname) })}>
+          Presentación
+        </NavLink>
+        <NavLink to="/explorar" style={linkStyle}>
+          Explorar datos
+        </NavLink>
+      </nav>
     </header>
   );
 }

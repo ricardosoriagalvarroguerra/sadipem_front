@@ -62,7 +62,7 @@ export default function SlideNav({ onBack, onNext, top = [84, 100], bottom = [20
       )}
       {!isMobile && index >= 0 && (
         <nav
-          aria-label="Diapositivas"
+          aria-label="Diapositivas (también con las flechas ↑ ↓ del teclado)"
           style={{ position: 'fixed', right: right + 13, top: '50%', transform: 'translateY(-50%)', zIndex: 2000 }}
         >
           <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -79,6 +79,14 @@ export default function SlideNav({ onBack, onNext, top = [84, 100], bottom = [20
               </li>
             ))}
           </ol>
+          <div
+            className="pista-teclado"
+            title="También puedes usar las flechas ↑ ↓ del teclado"
+            aria-hidden="true"
+          >
+            <kbd>↑</kbd>
+            <kbd>↓</kbd>
+          </div>
         </nav>
       )}
       {onNext && (
