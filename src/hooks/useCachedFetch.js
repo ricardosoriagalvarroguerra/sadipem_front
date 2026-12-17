@@ -4,15 +4,38 @@ import { useCallback, useEffect, useState } from 'react';
 const responseCache = new Map();
 const inflight = new Map();
 
+// Si el backend se reinicia, la API no responde (o responde 5xx sin CORS)
+// durante unos segundos. Se reintenta con estas esperas antes de dar error.
+const ESPERAS_REINTENTO = [1500, 4000, 8000];
+
+const esperar = ms => new Promise(resolve => { setTimeout(resolve, ms); });
+
+// Falla de red (también CORS), 5xx, 408 o 429. Un 404 no se reintenta: indica
+// que el endpoint no existe y la página pasa directo a su respaldo.
+const esReintentable = error => error.status == null || error.status >= 500 || error.status === 408 || error.status === 429;
+
+async function pedirJson(url) {
+  for (let intento = 0; ; intento += 1) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        const error = new Error(`Request failed with status ${response.status}`);
+        error.status = response.status;
+        throw error;
+      }
+      return await response.json();
+    } catch (error) {
+      if (intento >= ESPERAS_REINTENTO.length || !esReintentable(error)) throw error;
+      await esperar(ESPERAS_REINTENTO[intento]);
+    }
+  }
+}
+
 /** GET con la misma caché que el hook, para usar fuera de un componente. */
 export function fetchJson(url) {
   if (responseCache.has(url)) return Promise.resolve(responseCache.get(url));
   if (!inflight.has(url)) {
-    const promise = fetch(url)
-      .then(response => {
-        if (!response.ok) throw new Error(`Request failed with status ${response.status}`);
-        return response.json();
-      })
+    const promise = pedirJson(url)
       .then(json => {
         responseCache.set(url, json);
         return json;
