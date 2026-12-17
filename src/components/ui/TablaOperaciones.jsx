@@ -52,6 +52,10 @@ function Detalle({ op, columnas, cargandoDescripcion }) {
   );
 }
 
+// Un solo comparador: localeCompare(…, 'es') crea uno nuevo en cada comparación
+// y ordenar miles de filas se nota.
+const compararEs = new Intl.Collator('es').compare;
+
 /** Tabla de operaciones: orden por columna, paginación y detalle desplegable. */
 export default function TablaOperaciones({ operaciones, pagina, onPagina, onDetalle, cargandoDescripciones = false }) {
   const [sort, setSort] = useState({ key: 'fecha', dir: 'desc' });
@@ -65,7 +69,7 @@ export default function TablaOperaciones({ operaciones, pagina, onPagina, onDeta
       const vb = b[sort.key];
       if (va == null) return 1;
       if (vb == null) return -1;
-      return (typeof va === 'number' ? va - vb : String(va).localeCompare(String(vb), 'es')) * factor;
+      return (typeof va === 'number' ? va - vb : compararEs(String(va), String(vb))) * factor;
     });
   }, [operaciones, sort]);
 

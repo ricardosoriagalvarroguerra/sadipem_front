@@ -34,15 +34,22 @@ export default function ColumnasAnio({ data, width, height, seleccionado, onSele
     if (!data.length || width === 0) return undefined;
     svg.attr('width', width).attr('height', height);
 
-    const x = d3.scaleBand().domain(data.map(d => d.year)).range([MARGIN.left, width - MARGIN.right]).paddingInner(0.3).paddingOuter(0.1);
     const y = d3.scaleLinear().domain([0, d3.max(data, d => d.total) || 1]).nice().range([height - MARGIN.bottom, MARGIN.top]);
+    // El margen izquierdo se ajusta a la etiqueta más ancha del eje (con todo
+    // el período, "25.000 M" no entra en un margen fijo).
+    const grilla = svg.append('g');
+    const ejeY = estilizarEje(svg.append('g')
+      .call(d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(d => fmtM(d / 1e6, 0))));
+    const anchoEtiquetas = d3.max(ejeY.selectAll('.tick text').nodes(), n => n.getBBox().width) || 0;
+    const izquierda = Math.max(MARGIN.left, Math.ceil(anchoEtiquetas) + 14);
+    ejeY.attr('transform', `translate(${izquierda - 8},0)`);
+
+    const x = d3.scaleBand().domain(data.map(d => d.year)).range([izquierda, width - MARGIN.right]).paddingInner(0.3).paddingOuter(0.1);
     const ancho = Math.min(x.bandwidth(), 28);
     const desfase = (x.bandwidth() - ancho) / 2;
-    const cadaCuanto = Math.ceil(data.length / Math.max(1, Math.floor((width - MARGIN.left) / 44)));
+    const cadaCuanto = Math.ceil(data.length / Math.max(1, Math.floor((width - izquierda) / 44)));
 
-    grillaHorizontal(svg.append('g'), y, y.ticks(4), MARGIN.left, width - MARGIN.right);
-    estilizarEje(svg.append('g').attr('transform', `translate(${MARGIN.left - 8},0)`)
-      .call(d3.axisLeft(y).ticks(4).tickSize(0).tickFormat(d => fmtM(d / 1e6, 0))));
+    grillaHorizontal(grilla, y, y.ticks(4), izquierda, width - MARGIN.right);
     estilizarEje(svg.append('g').attr('transform', `translate(0,${height - MARGIN.bottom + 8})`)
       .call(d3.axisBottom(x).tickSize(0).tickValues(data.map(d => d.year).filter((yr, i) => i % cadaCuanto === 0))));
 

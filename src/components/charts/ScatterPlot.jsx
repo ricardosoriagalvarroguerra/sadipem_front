@@ -76,6 +76,10 @@ export default function ScatterPlot({ datos, width, height, acreedoresMostrar, c
     estilizarEje(c.ejeX);
     estilizarEje(c.ejeY);
     c.aviso.text(fuera > 0 ? `▲ ${fuera} operaciones sobre ${fmtM(tope, 0)} (sube el máximo del eje)` : '');
+    // En pantallas angostas el aviso completo no entra: se usa la versión corta.
+    if (fuera > 0 && c.aviso.node().getComputedTextLength() > width - MARGIN.right - 4) {
+      c.aviso.text(`▲ ${fuera} sobre ${fmtM(tope, 0)}`);
+    }
 
     // Zona típica de FONPLATA, solo si FONPLATA está visible.
     const conZona = acreedoresMostrar.includes('FONPLATA') && tope >= ZONA_FONPLATA.monto[0];

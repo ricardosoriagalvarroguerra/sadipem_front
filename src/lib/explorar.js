@@ -10,6 +10,12 @@ const ORDEN_REGIONES = ['Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul'];
  * /api/datos (el respaldo) ya trae la descripción en cada fila.
  */
 export function prepararOperaciones(filas, descripciones = null) {
+  // Hay pocos acreedores distintos: su nombre corto se calcula una vez por nombre.
+  const cortos = new Map();
+  const corto = nombre => {
+    if (!cortos.has(nombre)) cortos.set(nombre, normalizaAcreedor(nombre) || nombreFinanciadorCorto(nombre));
+    return cortos.get(nombre);
+  };
   return filas.map((d, i) => {
     const acreedor = d.nombre_acreedor || '—';
     const descripcion = d.descripcion || descripciones?.[d.id] || null;
@@ -26,7 +32,7 @@ export function prepararOperaciones(filas, descripciones = null) {
       tipoDeuda: d.tipo_deuda || null,
       tipoAcreedor: d.tipo_acreedor || null,
       acreedor,
-      acreedorCorto: normalizaAcreedor(acreedor) || nombreFinanciadorCorto(acreedor),
+      acreedorCorto: corto(acreedor),
       garantia: d.garantia_soberana || null,
       plazo: typeof d.tiempo_prestamo === 'number' ? d.tiempo_prestamo : null,
       usd: typeof d.valor_usd === 'number' ? d.valor_usd : 0,
@@ -35,26 +41,48 @@ export function prepararOperaciones(filas, descripciones = null) {
       estado: d.estado || null,
       fechaFin: d.fecha_finalizacion || null,
       descripcion,
-      texto: normalizarNombre([d.ente, acreedor, descripcion, d.sector, d.uf].filter(Boolean).join(' ')),
     };
   });
 }
 
-const distintos = (ops, campo) => [...new Set(ops.map(o => o[campo]).filter(Boolean))];
+// Texto normalizado para buscar. Se arma recién cuando alguien busca (y una
+// sola vez por operación): la mayoría de las visitas no usa la búsqueda.
+const textos = new WeakMap();
+function textoDe(o) {
+  let texto = textos.get(o);
+  if (texto === undefined) {
+    texto = normalizarNombre([o.ente, o.acreedor, o.descripcion, o.sector, o.uf].filter(Boolean).join(' '));
+    textos.set(o, texto);
+  }
+  return texto;
+}
 
-/** Valores posibles de cada filtro, a partir de los datos. */
+const compararEs = new Intl.Collator('es').compare;
+const CAMPOS_OPCIONES = ['region', 'uf', 'tipoEnte', 'clasificacion', 'sector', 'acreedor', 'garantia'];
+
+/** Valores posibles de cada filtro, a partir de los datos (en una sola pasada). */
 export function opcionesFiltros(ops) {
-  const regiones = distintos(ops, 'region');
-  const years = ops.map(o => o.year).filter(y => y != null);
+  const vistos = Object.fromEntries(CAMPOS_OPCIONES.map(c => [c, new Set()]));
+  let min = Infinity;
+  let max = -Infinity;
+  for (const o of ops) {
+    for (const c of CAMPOS_OPCIONES) if (o[c]) vistos[c].add(o[c]);
+    if (o.year != null) {
+      if (o.year < min) min = o.year;
+      if (o.year > max) max = o.year;
+    }
+  }
+  const lista = c => [...vistos[c]];
+  const regiones = lista('region');
   return {
-    years: years.length ? d3.range(d3.min(years), d3.max(years) + 1) : [],
-    regiones: [...ORDEN_REGIONES.filter(r => regiones.includes(r)), ...regiones.filter(r => !ORDEN_REGIONES.includes(r)).sort()],
-    ufs: distintos(ops, 'uf').sort(),
-    tiposEnte: distintos(ops, 'tipoEnte').sort(),
-    clasificaciones: distintos(ops, 'clasificacion').sort(),
-    sectores: distintos(ops, 'sector').sort((a, b) => a.localeCompare(b, 'es')),
-    acreedores: distintos(ops, 'acreedor').sort((a, b) => a.localeCompare(b, 'es')),
-    garantias: distintos(ops, 'garantia').sort().reverse(),
+    years: min <= max ? d3.range(min, max + 1) : [],
+    regiones: [...ORDEN_REGIONES.filter(r => vistos.region.has(r)), ...regiones.filter(r => !ORDEN_REGIONES.includes(r)).sort()],
+    ufs: lista('uf').sort(),
+    tiposEnte: lista('tipoEnte').sort(),
+    clasificaciones: lista('clasificacion').sort(),
+    sectores: lista('sector').sort(compararEs),
+    acreedores: lista('acreedor').sort(compararEs),
+    garantias: lista('garantia').sort().reverse(),
   };
 }
 
@@ -66,7 +94,7 @@ export function filtrar(ops, f) {
   const desde = f.desde ? Number(f.desde) : null;
   const hasta = f.hasta ? Number(f.hasta) : null;
   return ops.filter(o =>
-    (!q || o.texto.includes(q)) &&
+    (!q || textoDe(o).includes(q)) &&
     (desde == null || (o.year != null && o.year >= desde)) &&
     (hasta == null || (o.year != null && o.year <= hasta)) &&
     (!f.region || o.region === f.region) &&
@@ -93,13 +121,16 @@ export function resumen(ops) {
 
 /** Monto por año, separado en Externo / Interno (y el resto, si lo hubiera). */
 export function montoPorAnio(ops, years) {
-  const porAnio = d3.group(ops.filter(o => o.year != null), o => o.year);
-  return years.map(year => {
-    const filas = porAnio.get(year) || [];
-    const externo = d3.sum(filas.filter(o => o.clasificacion === 'Externo'), o => o.usd);
-    const total = d3.sum(filas, o => o.usd);
-    return { year, n: filas.length, Externo: externo, Interno: total - externo, total };
-  });
+  const porAnio = new Map(years.map(year => [year, { year, n: 0, Externo: 0, Interno: 0, total: 0 }]));
+  for (const o of ops) {
+    const fila = porAnio.get(o.year);
+    if (!fila) continue;
+    fila.n += 1;
+    fila.total += o.usd;
+    if (o.clasificacion === 'Externo') fila.Externo += o.usd;
+    else fila.Interno += o.usd;
+  }
+  return [...porAnio.values()];
 }
 
 /** Acreedores con más monto aprobado. */
