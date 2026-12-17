@@ -1,6 +1,7 @@
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import fonpilogo from '../../assets/fonpilogo.png';
 import { ROJO, TOPBAR_HEIGHT } from '../../lib/config';
+import { precargarExplorador } from '../../lib/precarga';
 
 const barStyle = {
   width: '100%',
@@ -45,7 +46,13 @@ export default function TopBar() {
         <NavLink to="/brasil" style={() => linkStyle({ isActive: RUTAS_PRESENTACION.includes(pathname) })}>
           Presentación
         </NavLink>
-        <NavLink to="/explorar" style={linkStyle}>
+        <NavLink
+          to="/explorar"
+          style={linkStyle}
+          onMouseEnter={precargarExplorador}
+          onFocus={precargarExplorador}
+          onTouchStart={precargarExplorador}
+        >
           Explorar datos
         </NavLink>
       </nav>

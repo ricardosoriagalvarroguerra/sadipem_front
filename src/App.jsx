@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SlidesContext } from './components/layout/slides';
+import { precargarExplorador, precargarExploradorEnReposo } from './lib/precarga';
 import BrasilPage from './pages/BrasilPage';
 import ClustersPage from './pages/ClustersPage';
 import DescripcionMercadoPage from './pages/DescripcionMercadoPage';
@@ -88,6 +89,16 @@ export default function App() {
     if (location.pathname === '/explorar') document.title = `Explorar datos · ${base}`;
     else document.title = index >= 0 ? `${SLIDES[index].titulo} · ${base}` : base;
   }, [index, location.pathname]);
+
+  // El explorador se precarga: en paralelo si se entra directo a /explorar
+  // (sin esperar a que baje su código) y si no, en un momento libre.
+  useEffect(() => {
+    if (window.location.pathname.startsWith('/explorar')) {
+      precargarExplorador();
+      return undefined;
+    }
+    return precargarExploradorEnReposo();
+  }, []);
 
   // Al cambiar de página se empieza desde arriba.
   useEffect(() => {

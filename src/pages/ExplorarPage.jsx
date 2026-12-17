@@ -56,6 +56,29 @@ function TarjetaGrafico({ titulo, subtitulo, extra, children }) {
   );
 }
 
+/**
+ * Estructura de la página mientras llegan los datos: el usuario ve dónde va a
+ * aparecer cada cosa en vez de una pantalla vacía.
+ */
+function EsqueletoExplorador() {
+  const bloque = (h, extra) => <div className="esqueleto" style={{ height: h, ...extra }} />;
+  return (
+    <div role="status" aria-label="Cargando operaciones" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
+        {[0, 1, 2, 3, 4].map(i => <div key={i} style={{ flex: '1 1 220px', maxWidth: 380 }}>{bloque(76, { borderRadius: 10 })}</div>)}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 480px), 1fr))', gap: 18 }}>
+        {bloque(330, { borderRadius: 12 })}
+        {bloque(330, { borderRadius: 12 })}
+      </div>
+      <div style={{ ...tarjeta, padding: 14, display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {[0, 1, 2, 3, 4, 5].map(i => <div key={i}>{bloque(18, { borderRadius: 4, width: `${92 - i * 5}%` })}</div>)}
+      </div>
+      <span className="visualmente-oculto">Cargando operaciones…</span>
+    </div>
+  );
+}
+
 function descargar(nombre, contenido) {
   const url = URL.createObjectURL(new Blob([contenido], { type: 'text/csv;charset=utf-8' }));
   const a = document.createElement('a');
@@ -201,7 +224,8 @@ export default function ExplorarPage() {
           )}
         </section>
 
-        <DataStatus loading={loading} error={error}>
+        {loading && !error ? <EsqueletoExplorador /> : (
+        <DataStatus loading={false} error={error}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
             <StatTile label="Operaciones" valor={r.n} unidad={r.n === operaciones.length ? 'en total' : `de ${operaciones.length.toLocaleString('es-ES')}`} />
             <StatTile label="Monto aprobado" valor={r.total / 1e6} unidad="M USD" acento />
@@ -245,6 +269,7 @@ export default function ExplorarPage() {
             </>
           )}
         </DataStatus>
+        )}
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import { API_URL } from '../lib/config';
+import { URL_EXPLORAR } from '../lib/precarga';
 import useCachedFetch, { fetchJson } from './useCachedFetch';
 
 const SIN_DATOS = [];
@@ -31,7 +32,7 @@ export function useValoresEnte() {
  * existe, /api/datos (2018–2024, todas las columnas).
  */
 export function useDatosExplorar() {
-  const explorar = useCachedFetch(`${API_URL}/api/explorar`);
+  const explorar = useCachedFetch(URL_EXPLORAR);
   const completo = useCachedFetch(`${API_URL}/api/datos`, { enabled: Boolean(explorar.error) });
   return lista(explorar.error ? completo : explorar);
 }
