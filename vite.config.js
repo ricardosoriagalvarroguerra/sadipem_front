@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// En producción el sitio se sirve con `vite preview`, que no manda
-// Cache-Control. Los archivos de /assets llevan un hash en el nombre (cambian
-// de nombre si cambia el contenido), así que el navegador puede guardarlos
-// para siempre. El resto (index.html, geojson) se revalida en cada visita para
-// que un despliegue nuevo se vea de inmediato.
+// Encabezados de caché para `vite preview` (npm start). En Railway el sitio lo
+// sirve Caddy con el Caddyfile de la raíz, que aplica los mismos encabezados.
+// Los archivos de /assets llevan un hash en el nombre (cambian de nombre si
+// cambia el contenido), así que el navegador puede guardarlos para siempre. El
+// resto (index.html, geojson) se revalida en cada visita para que un
+// despliegue nuevo se vea de inmediato.
 const cachePreview = {
   name: 'cache-preview',
   configurePreviewServer(server) {
