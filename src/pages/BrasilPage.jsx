@@ -60,6 +60,33 @@ function calcularMetricas(datosMunicipio) {
   return { ultimoAnio, promAprobUlt5, promFonplata, tablaPlazos };
 }
 
+/**
+ * Cifras del primer párrafo, calculadas con los mismos datos que el gráfico
+ * "Plazo > 0 años". Antes el texto hablaba de 2010–2024 y de un repunte
+ * externo en 2024, pero el gráfico muestra 2018–2024 (el back filtra esos
+ * años) y en los datos reales el peso externo de 2024 es el más bajo del
+ * período (validado con producción el 17/12/2026).
+ */
+function resumenExterno(filas) {
+  const conMonto = filas.filter(f => f.total > 0);
+  if (!conMonto.length) return null;
+  const pctDe = f => (100 * f.usd.Externo) / f.total;
+  const total = conMonto.reduce((s, f) => s + f.total, 0);
+  const externo = conMonto.reduce((s, f) => s + f.usd.Externo, 0);
+  const max = conMonto.reduce((a, f) => (pctDe(f) > pctDe(a) ? f : a));
+  const min = conMonto.reduce((a, f) => (pctDe(f) < pctDe(a) ? f : a));
+  const ultimo = conMonto[conMonto.length - 1];
+  return {
+    desde: conMonto[0].year,
+    hasta: ultimo.year,
+    pct: (100 * externo) / total,
+    anioMax: max.year,
+    pctMax: pctDe(max),
+    pctUltimo: pctDe(ultimo),
+    ultimoEsMinimo: min.year === ultimo.year,
+  };
+}
+
 /** Tabla de plazos con una barra fina que muestra el % de deuda externa. */
 function TablaPlazos({ filas }) {
   const celda = { borderBottom: '1px solid #ededed', padding: '0.4em 0.5em', color: TINTA.primaria };
@@ -127,6 +154,7 @@ export default function BrasilPage({ onBack, onNext }) {
   const datosGraf1 = useMemo(() => datosMunicipio.filter(d => getYear(d.fecha_contratacion) !== 2009), [datosMunicipio]);
   const datosGraf2 = useMemo(() => datosMunicipio.filter(d => d.tiempo_prestamo > 13), [datosMunicipio]);
   const { ultimoAnio, promAprobUlt5, promFonplata, tablaPlazos } = useMemo(() => calcularMetricas(datosMunicipio), [datosMunicipio]);
+  const textoExterno = useMemo(() => resumenExterno(apilarPorAnio(datosGraf1)), [datosGraf1]);
   const periodo = ultimoAnio ? `Municipios, ${ultimoAnio - 4}–${ultimoAnio}` : 'Municipios';
 
   // Vista de tabla: los dos gráficos en una sola tabla por año.
@@ -161,7 +189,22 @@ export default function BrasilPage({ onBack, onNext }) {
     <SlidePage onBack={onBack} onNext={onNext}>
       <InfoCard title="Externo Vs Interno">
         <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
-          Entre 2010 y 2024 la mayor parte de la deuda municipal fue <span style={{ color: '#666', fontWeight: 'bold' }}>interna</span>. El recurso <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> gana peso en picos concretos de 2016 a 2018, por ejemplo. En 2024 vuelve a incrementarse la franja externa.
+          {textoExterno ? (
+            <>
+              Entre {textoExterno.desde} y {textoExterno.hasta} la mayor parte de la deuda municipal fue{' '}
+              <span style={{ color: '#666', fontWeight: 'bold' }}>{textoExterno.pct < 50 ? 'interna' : 'externa'}</span>: el recurso{' '}
+              <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> representó el {fmtPct(textoExterno.pct, 0)} del monto aprobado.
+              {textoExterno.anioMax !== textoExterno.hasta ? (
+                <> Su mayor peso fue en {textoExterno.anioMax} ({fmtPct(textoExterno.pctMax, 0)}) y en {textoExterno.hasta} {textoExterno.ultimoEsMinimo ? 'cae a su nivel más bajo del período' : 'se ubica en'} ({fmtPct(textoExterno.pctUltimo, 0)}).</>
+              ) : (
+                <> Su mayor peso fue en {textoExterno.hasta} ({fmtPct(textoExterno.pctMax, 0)}).</>
+              )}
+            </>
+          ) : (
+            <>
+              La mayor parte de la deuda municipal es <span style={{ color: '#666', fontWeight: 'bold' }}>interna</span>; el recurso <span style={{ color: ROJO, fontWeight: 'bold' }}>externo</span> tiene un peso menor que varía año a año.
+            </>
+          )}
           <br /><br />
           <div style={{ margin: '0.7em 0', width: '100%' }}>
             <TablaPlazos filas={tablaPlazos} />
