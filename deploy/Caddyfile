@@ -1,0 +1,61 @@
+# Servidor de producción del front (imagen caddy:2-alpine, ver Dockerfile).
+# - /assets/*: nombres con hash, se guardan un año en el navegador.
+# - /geojson/*: límites de mapas, casi nunca cambian: un día.
+# - index.html y el resto: se revalidan en cada visita (ETag → 304), así un
+#   despliegue nuevo se ve de inmediato.
+# Todo se sirve ya comprimido (brotli o gzip, generados al construir).
+{
+	admin off
+	persist_config off
+	auto_https off
+
+	servers {
+		trusted_proxies static private_ranges 100.0.0.0/8
+	}
+}
+
+:{$PORT:8080} {
+	header {
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	root * /srv
+
+	handle /health {
+		respond "ok" 200
+	}
+
+	# Archivos con hash: sin respaldo a index.html (un chunk que ya no existe
+	# debe dar 404, no una página HTML guardada para siempre).
+	handle /assets/* {
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	handle /geojson/* {
+		header Cache-Control "public, max-age=86400"
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	handle {
+		header Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	handle_errors {
+		header {
+			Cache-Control "no-store"
+			-Server
+		}
+		respond "{err.status_code} {err.status_text}" {err.status_code}
+	}
+}

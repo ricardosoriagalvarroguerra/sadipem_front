@@ -1,12 +1,42 @@
-# React + Vite
+# SADIPEM Brasil · front
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Presentación interactiva y explorador de las operaciones de crédito de estados
+y municipios de Brasil (SADIPEM). React 18 + Vite + D3. Los datos vienen de
+`sadipem_back` (FastAPI); su URL se toma de `VITE_API_URL` (ver `.env`).
 
-Currently, two official plugins are available:
+## Desarrollo
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm ci
+npm run dev
+```
 
-## Expanding the ESLint configuration
+`npm run lint` revisa el código y `npm run build` genera `dist/`.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Producción (Railway)
+
+`railway.json` indica a Railway que construya con el `Dockerfile`:
+
+1. Etapa Node: `npm ci`, `npm run build` y `scripts/precomprimir.mjs`, que deja
+   junto a cada archivo su versión `.br` y `.gz`.
+2. Etapa Caddy (servidor estático escrito en Go) con `deploy/Caddyfile`:
+   - `/assets/*` (nombres con hash): caché de un año, `immutable`.
+   - `/geojson/*`: caché de un día.
+   - `index.html` y el resto: `no-cache` (se revalida con ETag).
+   - Archivos servidos ya comprimidos (brotli o gzip) y rutas de la app
+     resueltas a `index.html`.
+   - `/health` responde 200; Railway lo usa para pasar el tráfico al
+     contenedor nuevo solo cuando está listo.
+
+Si el servicio de Railway define la variable `VITE_API_URL`, se usa en el build;
+si no, la del `.env`.
+
+Para probar la imagen en local:
+
+```bash
+docker build -t sadipem-front .
+```
+
+```bash
+docker run --rm -e PORT=8080 -p 8080:8080 sadipem-front
+```

@@ -19,7 +19,7 @@ const NOMBRES = {
 };
 const nombrePais = d => NOMBRES[d.properties.iso_a2] || d.properties.admin;
 
-/** Mapa de Sudamérica; Brasil (el único país con datos) va destacado y es clicable. */
+/** Mapa de Sudamérica; Brasil (el único país con datos) va destacado y al hacer clic se entra. */
 function MapaSudamerica({ size, seleccionado, onSelectBrasil }) {
   const ref = useRef(null);
   const [geoData, setGeoData] = useState(null);
@@ -64,7 +64,7 @@ function MapaSudamerica({ size, seleccionado, onSelectBrasil }) {
     paises.filter(esBrasil)
       .attr('tabindex', 0)
       .attr('role', 'button')
-      .attr('aria-label', 'Brasil: seleccionar y comenzar')
+      .attr('aria-label', 'Brasil: comenzar')
       .on('click', () => onSelectBrasil())
       .on('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectBrasil(); }
@@ -91,13 +91,17 @@ export default function HomePage() {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const seleccionarBrasil = useCallback(() => setSearch('Brasil'), []);
+  const comenzar = useCallback(() => navigate('/brasil'), [navigate]);
   const { width: windowWidth, height: windowHeight, isMobile } = useWindowSize();
   // El mapa crece con la pantalla: ~36% del ancho, sin pasar del alto disponible.
   const mapWidth = isMobile
     ? Math.min(520, windowWidth - 40)
     : Math.round(Math.max(320, Math.min(760, windowWidth * 0.36, (windowHeight - 72) * 0.85)));
-  const brasilSeleccionado = search.toLowerCase().includes('brasil');
-  const mostrarSugerencia = search && 'brasil'.startsWith(search.toLowerCase()) && search.toLowerCase() !== 'brasil';
+  const buscado = search.trim().toLowerCase();
+  const brasilSeleccionado = buscado.includes('brasil');
+  const mostrarSugerencia = buscado && 'brasil'.startsWith(buscado) && buscado !== 'brasil';
+  // Otro país: se avisa que por ahora solo hay datos de Brasil.
+  const sinDatos = buscado.length >= 2 && !'brasil'.startsWith(buscado) && !brasilSeleccionado;
 
   return (
     <div style={{
@@ -138,7 +142,7 @@ export default function HomePage() {
                 aria-label="Buscar país"
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                onKeyDown={e => { if (e.key === 'Enter' && brasilSeleccionado) navigate('/brasil'); }}
+                onKeyDown={e => { if (e.key === 'Enter' && (brasilSeleccionado || mostrarSugerencia)) comenzar(); }}
                 style={{
                   border: 'none',
                   outline: 'none',
@@ -177,38 +181,30 @@ export default function HomePage() {
                 Brasil
               </button>
             )}
+            {sinDatos && (
+              <p role="status" style={{ position: 'absolute', top: '100%', left: 0, margin: '6px 0 0', fontSize: '0.9rem', color: '#77777c' }}>
+                Por ahora solo hay datos de Brasil.
+              </p>
+            )}
           </div>
           <p style={{ fontSize: '1.15rem', color: '#333', margin: '1.5rem 0 2.5rem' }}>
             Visualización interactiva de datos de deuda pública subnacional en Brasil y Sudamérica.<br />
             Explora la información seleccionando el país en el mapa o buscador.
           </p>
+          {/* Brasil es el único país con datos: el botón siempre lleva ahí (antes
+              se veía desteñido hasta elegir Brasil y parecía roto). */}
           <button
             type="button"
-            disabled={!brasilSeleccionado}
-            onClick={() => navigate('/brasil')}
-            style={{
-              background: ROJO,
-              color: '#fff',
-              fontWeight: 600,
-              fontSize: '1.13rem',
-              padding: '0.7rem 2.1rem',
-              borderRadius: 8,
-              boxShadow: '0 2px 8px rgba(193, 18, 31, 0.10)',
-              textDecoration: 'none',
-              border: 'none',
-              cursor: brasilSeleccionado ? 'pointer' : 'not-allowed',
-              letterSpacing: '0.01em',
-              marginTop: 16,
-              opacity: brasilSeleccionado ? 1 : 0.5,
-              transition: 'opacity 0.2s',
-            }}
+            className="boton-primario"
+            onClick={comenzar}
+            style={{ fontSize: '1.05rem', padding: '0.7rem 2rem', marginTop: 16, cursor: 'pointer' }}
           >
             Comenzar
           </button>
         </div>
         {/* Columna derecha: mapa de Sudamérica */}
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center', alignItems: 'center', minWidth: isMobile ? '100%' : mapWidth, position: 'relative' }}>
-          <MapaSudamerica size={mapWidth} seleccionado={brasilSeleccionado} onSelectBrasil={seleccionarBrasil} />
+          <MapaSudamerica size={mapWidth} seleccionado={brasilSeleccionado} onSelectBrasil={comenzar} />
         </div>
       </div>
     </div>
