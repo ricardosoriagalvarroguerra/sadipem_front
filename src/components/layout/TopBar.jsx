@@ -1,5 +1,4 @@
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import fonpilogo from '../../assets/fonpilogo.png';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ROJO, TOPBAR_HEIGHT } from '../../lib/config';
 import { precargarExplorador } from '../../lib/precarga';
 
@@ -14,7 +13,7 @@ const barStyle = {
   boxShadow: '0 2px 12px rgba(0,0,0,0.07)',
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'space-between',
+  justifyContent: 'flex-end',
   gap: 16,
   padding: '0.5rem clamp(1rem, 3.5vw, 3.5rem) 0.5rem clamp(1rem, 2.5vw, 2.5rem)',
   minHeight: TOPBAR_HEIGHT,
@@ -34,15 +33,15 @@ const linkStyle = ({ isActive }) => ({
 // "Presentación" queda activo en cualquiera de las diapositivas.
 const RUTAS_PRESENTACION = ['/brasil', '/financiador-montos', '/regiones-financiador', '/descripcion-mercado', '/clusters', '/oportunidades'];
 
-/** Barra superior fija: logo (vuelve al inicio) y enlaces a la presentación y al explorador. */
+/** Barra superior fija: enlaces al inicio, a la presentación y al explorador. */
 export default function TopBar() {
   const { pathname } = useLocation();
   return (
     <header style={barStyle}>
-      <Link to="/" aria-label="Inicio" style={{ display: 'flex', alignItems: 'center' }}>
-        <img src={fonpilogo} alt="FONPLATA" style={{ height: 48, marginRight: 12 }} />
-      </Link>
       <nav aria-label="Secciones" style={{ display: 'flex', alignItems: 'center', gap: 'clamp(12px, 2.5vw, 32px)' }}>
+        <NavLink to="/" end style={linkStyle}>
+          Inicio
+        </NavLink>
         <NavLink to="/brasil" style={() => linkStyle({ isActive: RUTAS_PRESENTACION.includes(pathname) })}>
           Presentación
         </NavLink>
