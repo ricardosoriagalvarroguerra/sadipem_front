@@ -1,8 +1,8 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// Encabezados de caché para `vite preview` (npm start). En Railway el sitio lo
-// sirve Caddy con el Caddyfile de la raíz, que aplica los mismos encabezados.
+// Encabezados de caché para `vite preview` (npm start). Ojo: en Railway el
+// sitio no se sirve con `vite preview`, así que allá esto no se aplica.
 // Los archivos de /assets llevan un hash en el nombre (cambian de nombre si
 // cambia el contenido), así que el navegador puede guardarlos para siempre. El
 // resto (index.html, geojson) se revalida en cada visita para que un
