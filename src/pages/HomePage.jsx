@@ -128,7 +128,7 @@ export default function HomePage() {
       }}>
         {/* Columna izquierda: título, buscador y botón */}
         <div style={{ flex: 1, minWidth: isMobile ? '100%' : 320, maxWidth: isMobile ? '100%' : '31rem', paddingRight: isMobile ? 0 : 32 }}>
-          <h1 style={{ color: ROJO, fontWeight: 700, fontSize: '2.5rem', marginBottom: 16 }}>Contexto Estratégico</h1>
+          <h1 style={{ color: ROJO, fontWeight: 700, fontSize: '2.5rem', marginBottom: 16 }}>Contexto estratégico</h1>
           <div style={{ marginBottom: 24, position: 'relative', maxWidth: '20rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', background: '#fff', border: `2px solid ${ROJO}`, borderRadius: 8, boxShadow: '0 2px 8px rgba(193, 18, 31, 0.06)', padding: '0.5rem 1rem' }}>
               <FaSearch style={{ color: ROJO, marginRight: 8 }} aria-hidden="true" />

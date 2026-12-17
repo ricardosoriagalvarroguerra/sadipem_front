@@ -13,7 +13,7 @@ const VISTAS = [
 
 const LEYENDA = CLUSTER_INSIGHTS.map(c => ({
   key: c.cluster,
-  label: `${c.cluster} · ${c.nombre}`,
+  label: c.nombre,
   color: CLUSTER_COLORS[c.cluster],
   forma: 'circle',
 }));
@@ -51,7 +51,7 @@ function ClusterInsightsTable({ height }) {
               <th scope="row" style={{ ...tdStyle, fontWeight: 600, textAlign: 'left', position: 'static', background: 'transparent' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'flex-start', gap: 8 }}>
                   <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: row.color, flex: 'none', marginTop: 4 }} />
-                  <span>{row.cluster} · {row.nombre}</span>
+                  <span>{row.nombre}</span>
                 </span>
               </th>
               <td style={{ ...tdStyle, textAlign: 'right', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{row.monto}</td>
@@ -74,11 +74,11 @@ export default function ClustersPage({ onBack, onNext }) {
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
-      <InfoCard title="Mercado Tripartito">
+      <InfoCard title="Mercado tripartito">
         <div style={{ color: '#444', fontSize: '1.04em', marginBottom: 18, lineHeight: 1.6 }}>
           El primer grupo incluye operaciones <b>urbanas y sanitarias</b> de mayor tamaño (72% municipios, 28% estados), con USD 51,7 millones de monto promedio y 16,7 años de plazo. <b>Destacan CAF y FONPLATA</b> como principales acreedores (37% y 25%), financiando desarrollo urbano, saneamiento y agua.<br /><br />
           El segundo grupo agrupa los <b>créditos municipales clásicos</b>: 99% municipios, con montos promedio de USD 3,5 millones y plazos de 21 años, enfocados sobre todo en transporte (56%) y financiados casi exclusivamente por Caixa (84%).<br /><br />
-          El tercer grupo reúne los <b>mega-proyectos estatales</b> (70% estados, 30% municipios grandes), de USD 74,3 millones promedio y 25 años de plazo, con fuerte concentración en BID (74%) y BIRF (21%) como financiadores y enfoque en proyectos multifocales, transporte y salud.
+          El tercer grupo reúne los <b>megaproyectos estatales</b> (70% estados, 30% municipios grandes), de USD 74,3 millones promedio y 25 años de plazo, con fuerte concentración en BID (74%) y BIRF (21%) como financiadores y enfoque en proyectos multifocales, transporte y salud.
         </div>
       </InfoCard>
 

@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 import { useEffect, useRef } from 'react';
 import { CLUSTER_COLORS, CLUSTER_INSIGHTS } from '../../data/clusters';
-import { duracion, TINTA } from '../../lib/tema';
+import { duracion, fmtAnios, fmtUsdM, TINTA } from '../../lib/tema';
 import { estilizarEje, grillaHorizontal, grillaVertical, tituloEje } from './ejes';
 import { crearTooltip } from './tooltip';
 
@@ -91,10 +91,10 @@ export default function ClusterScatter({ data, width = 650, height = 600, resalt
           x: event.clientX,
           y: event.clientY,
           titulo: d.nombre_acreedor,
-          subtitulo: `Cluster ${d.cluster} · ${nombreCluster(d.cluster)}`,
+          subtitulo: nombreCluster(d.cluster),
           filas: [
-            { color: colorCluster(d.cluster), forma: 'circle', valor: `${(d.valor_usd / 1e6).toLocaleString('es-ES', { maximumFractionDigits: 1 })} M USD`, etiqueta: 'Monto' },
-            { valor: `${d.tiempo_prestamo.toLocaleString('es-ES', { maximumFractionDigits: 1 })} años`, etiqueta: 'Plazo' },
+            { color: colorCluster(d.cluster), forma: 'circle', valor: fmtUsdM(d.valor_usd), etiqueta: 'Monto' },
+            { valor: fmtAnios(d.tiempo_prestamo), etiqueta: 'Plazo' },
             { valor: d.tipo_ente === 'Estado' ? 'Estado' : 'Municipio', etiqueta: 'Deudor' },
             { valor: d.sector, etiqueta: 'Sector' },
           ],

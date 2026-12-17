@@ -16,7 +16,7 @@ const ExplorarPage = lazy(() => import('./pages/ExplorarPage'));
 
 // Diapositivas en orden: las flechas, los puntos de progreso y el teclado siguen este orden.
 const SLIDES = [
-  { path: '/brasil', titulo: 'Externo vs Interno', Page: BrasilPage },
+  { path: '/brasil', titulo: 'Externo vs. interno', Page: BrasilPage },
   { path: '/financiador-montos', titulo: 'Financiador por montos', Page: FinanciadorMontosPage },
   { path: '/regiones-financiador', titulo: 'Regiones por financiador', Page: RegionesFinanciadorPage },
   { path: '/descripcion-mercado', titulo: 'Descripción de mercado', Page: DescripcionMercadoPage },
@@ -85,7 +85,7 @@ export default function App() {
 
   // Título de la pestaña según la diapositiva.
   useEffect(() => {
-    const base = 'Contexto Estratégico · SADIPEM Brasil';
+    const base = 'Contexto estratégico · SADIPEM Brasil';
     if (location.pathname === '/explorar') document.title = `Explorar datos · ${base}`;
     else document.title = index >= 0 ? `${SLIDES[index].titulo} · ${base}` : base;
   }, [index, location.pathname]);

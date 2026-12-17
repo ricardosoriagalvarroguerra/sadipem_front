@@ -3,7 +3,7 @@ import { FaChevronDown, FaChevronRight } from 'react-icons/fa';
 import SlidePage, { ChartArea, ChartColumn, InfoCard } from '../components/layout/SlidePage';
 import { DETALLES, MUNICIPIOS } from '../data/oportunidades';
 import { ROJO } from '../lib/config';
-import { TINTA } from '../lib/tema';
+import { fmtNum, TINTA } from '../lib/tema';
 
 const REGIONES = ['Todas', 'Norte', 'Nordeste', 'Centro-Oeste', 'Sudeste', 'Sul'];
 const COLUMNAS = [
@@ -13,7 +13,7 @@ const COLUMNAS = [
   { key: 'endeudamiento', label: 'Espacio de endeudamiento', numeric: true },
 ];
 
-const usdMillones = monto => `USD ${(monto / 1e6).toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} M`;
+const usdMillones = monto => `USD ${fmtNum(monto / 1e6, 2, 2)} M`;
 const aNumero = texto => Number(String(texto).replace(/\./g, ''));
 const MAX_ENDEUDAMIENTO = Math.max(...MUNICIPIOS.map(m => m.endeudamiento));
 
@@ -151,7 +151,7 @@ function MejoresMunicipiosTable({ width, height }) {
                         <div aria-hidden="true" style={{ flex: '0 1 80px', height: 6, background: '#efefef', borderRadius: 3 }}>
                           <div style={{ width: `${(100 * m.endeudamiento) / MAX_ENDEUDAMIENTO}%`, height: '100%', background: ROJO, borderRadius: 3 }} />
                         </div>
-                        <span style={{ minWidth: '3em', fontWeight: 600 }}>{m.endeudamiento.toLocaleString('es-ES')}</span>
+                        <span style={{ minWidth: '3em', fontWeight: 600 }}>{fmtNum(m.endeudamiento, 0)}</span>
                       </div>
                     </td>
                   </tr>
@@ -175,12 +175,13 @@ export default function OportunidadesPage({ onBack }) {
     <SlidePage onBack={onBack}>
       <InfoCard title="Oportunidades">
         <div style={{ color: '#222', fontSize: '1em', width: '100%' }}>
-          <span style={{ display: 'block', marginTop: 'clamp(1.5em, 9vh, 5em)', marginBottom: 'clamp(1.5em, 9vh, 5em)' }}>
+          {/* El texto empieza bajo el título, como en las demás diapositivas. */}
+          <p style={{ margin: 0 }}>
             Para <b style={{ color: ROJO }}>FONPLATA</b>, las oportunidades más afines se encuentran en municipios con tickets promedio entre 10 y 50 millones de dólares y sectores como desarrollo urbano, transporte y agua. <b>Marabá</b> resalta como el caso más atractivo por monto y sector. Otros municipios como <b>Valinhos</b>, <b>Vilhena</b> y <b>Ponta Grossa</b> también presentan potencial, aunque sus tickets individuales son algo menores.
-          </span>
-          <span style={{ display: 'block', marginTop: 'clamp(1.5em, 9vh, 5em)', marginBottom: 'clamp(1.5em, 9vh, 5em)', color: '#888', fontSize: '0.91em' }}>
+          </p>
+          <p style={{ margin: '2em 0 0', paddingTop: '1em', borderTop: '1px solid #ececef', color: '#77777c', fontSize: '0.91em' }}>
             Cabe aclarar que este análisis no constituye una sugerencia de inversión, sino una descripción de los municipios que presentan mayor afinidad con el perfil operativo y el rol que juega FONPLATA en el mercado regional de financiamiento al desarrollo.
-          </span>
+          </p>
         </div>
       </InfoCard>
 

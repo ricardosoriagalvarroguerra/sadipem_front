@@ -57,9 +57,23 @@ export function duracion(ms = 600) {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 0 : ms;
 }
 
+// Formatos numéricos cacheados. useGrouping 'always' pone el separador de miles
+// también en cifras de 4 dígitos: en es-ES por defecto sale "4394" junto a
+// "28.621" en el mismo eje.
+const formatos = new Map();
+
+/** Número en español con separador de miles siempre: 4394,5 → "4.394,5". */
+export function fmtNum(valor, maxDecimales = 1, minDecimales = 0) {
+  const clave = `${maxDecimales}-${minDecimales}`;
+  if (!formatos.has(clave)) {
+    formatos.set(clave, new Intl.NumberFormat('es-ES', { maximumFractionDigits: maxDecimales, minimumFractionDigits: minDecimales, useGrouping: 'always' }));
+  }
+  return formatos.get(clave).format(valor);
+}
+
 /** Formato compacto en millones: 1234.5 → "1.234,5 M". */
 export function fmtM(millones, decimales = 1) {
-  return `${millones.toLocaleString('es-ES', { maximumFractionDigits: decimales, minimumFractionDigits: 0 })} M`;
+  return `${fmtNum(millones, decimales)} M`;
 }
 
 /** USD → "12,3 M USD". */
@@ -67,4 +81,11 @@ export function fmtUsdM(usd, decimales = 1) {
   return `${fmtM(usd / 1e6, decimales)} USD`;
 }
 
-export const fmtPct = (v, decimales = 1) => `${v.toLocaleString('es-ES', { maximumFractionDigits: decimales, minimumFractionDigits: decimales })}%`;
+export const fmtPct = (v, decimales = 1) => `${fmtNum(v, decimales, decimales)}%`;
+
+/** Plazo en años, con singular: 1 → "1 año", 2,5 → "2,5 años", 0,02 → "< 0,1 años". */
+export function fmtAnios(v) {
+  const texto = fmtNum(v, 1);
+  if (v > 0 && texto === '0') return '< 0,1 años';
+  return `${texto} ${texto === '1' ? 'año' : 'años'}`;
+}

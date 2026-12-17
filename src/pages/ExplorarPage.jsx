@@ -12,7 +12,7 @@ import useElementSize from '../hooks/useElementSize';
 import useWindowSize from '../hooks/useWindowSize';
 import { FONDO, TOPBAR_HEIGHT } from '../lib/config';
 import { aCSV, CLAVES_FILTRO, filtrar, montoPorAnio, opcionesFiltros, prepararOperaciones, resumen, topAcreedores } from '../lib/explorar';
-import { COLOR_CLASIFICACION, TINTA } from '../lib/tema';
+import { COLOR_CLASIFICACION, fmtNum, TINTA } from '../lib/tema';
 
 const LEYENDA_ANIOS = [
   { key: 'Externo', label: 'Externo', color: COLOR_CLASIFICACION.Externo, forma: 'rect' },
@@ -203,7 +203,7 @@ export default function ExplorarPage() {
               }}
               title="CSV separado por punto y coma, con coma decimal (Excel en español)"
             >
-              Descargar CSV ({filtradas.length.toLocaleString('es-ES')})
+              Descargar CSV ({fmtNum(filtradas.length)})
             </button>
           </div>
         </header>
@@ -227,7 +227,7 @@ export default function ExplorarPage() {
         {loading && !error ? <EsqueletoExplorador /> : (
         <DataStatus loading={false} error={error}>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14 }}>
-            <StatTile label="Operaciones" valor={r.n} unidad={r.n === operaciones.length ? 'en total' : `de ${operaciones.length.toLocaleString('es-ES')}`} />
+            <StatTile label="Operaciones" valor={r.n} unidad={r.n === operaciones.length ? 'en total' : `de ${fmtNum(operaciones.length)}`} />
             <StatTile label="Monto aprobado" valor={r.total / 1e6} unidad="M USD" acento />
             <StatTile label="Monto mediano por operación" valor={r.mediana != null ? r.mediana / 1e6 : null} unidad="M USD" />
             <StatTile label="Plazo promedio" valor={r.plazoMedio} unidad="años" />

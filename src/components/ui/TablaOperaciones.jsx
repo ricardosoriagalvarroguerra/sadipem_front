@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from 'react';
 import { FaChevronDown, FaChevronRight } from 'react-icons/fa';
-import { fmtUsdM, ROJO, TINTA } from '../../lib/tema';
+import { fmtAnios, fmtNum, fmtUsdM, ROJO, TINTA } from '../../lib/tema';
 
 const COLUMNAS = [
   { key: 'fecha', label: 'Fecha' },
@@ -51,6 +51,10 @@ function Detalle({ op, columnas, cargandoDescripcion }) {
     </tr>
   );
 }
+
+// Celdas de una sola línea (el texto completo queda en el title): así todas
+// las filas tienen la misma altura.
+const celdaCorta = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
 
 // Un solo comparador: localeCompare(…, 'es') crea uno nuevo en cada comparación
 // y ordenar miles de filas se nota.
@@ -136,13 +140,13 @@ export default function TablaOperaciones({ operaciones, pagina, onPagina, onDeta
                       </button>
                     </td>
                     <td className="num" style={{ textAlign: 'left' }}>{fmtFecha(op.fecha)}</td>
-                    <td>{op.ente}{op.uf ? <span style={{ color: TINTA.secundaria }}> · {op.uf}</span> : null}</td>
+                    <td style={{ ...celdaCorta, maxWidth: 260 }} title={op.uf ? `${op.ente} · ${op.uf}` : op.ente}>{op.ente}{op.uf ? <span style={{ color: TINTA.secundaria }}> · {op.uf}</span> : null}</td>
                     <td>{op.tipoEnte === 'Município' ? 'Municipio' : op.tipoEnte || '—'}</td>
-                    <td title={op.acreedor}>{op.acreedorCorto}</td>
+                    <td style={{ ...celdaCorta, maxWidth: 220 }} title={op.acreedor}>{op.acreedorCorto}</td>
                     <td>{op.clasificacion || '—'}</td>
-                    <td style={{ maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={op.sector || ''}>{op.sector || '—'}</td>
-                    <td className="num">{fmtUsdM(op.usd, 2)}</td>
-                    <td className="num">{op.plazo != null ? `${op.plazo.toLocaleString('es-ES', { maximumFractionDigits: 1 })} años` : '—'}</td>
+                    <td style={{ ...celdaCorta, maxWidth: 220 }} title={op.sector || ''}>{op.sector || '—'}</td>
+                    <td className="num">{op.usd > 0 && op.usd < 5000 ? '< 0,01 M USD' : fmtUsdM(op.usd, 2)}</td>
+                    <td className="num">{op.plazo != null ? fmtAnios(op.plazo) : '—'}</td>
                     <td>{op.garantia === 'Si' ? 'Sí' : op.garantia || '—'}</td>
                   </tr>
                   {abierta && <Detalle op={op} columnas={COLUMNAS.length} cargandoDescripcion={cargandoDescripciones} />}
@@ -154,7 +158,7 @@ export default function TablaOperaciones({ operaciones, pagina, onPagina, onDeta
       </div>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', padding: '10px 14px', borderTop: '1px solid #ededed', fontSize: 13, color: TINTA.secundaria }}>
         <span aria-live="polite">
-          {ordenadas.length ? `${desde.toLocaleString('es-ES')}–${hasta.toLocaleString('es-ES')} de ${ordenadas.length.toLocaleString('es-ES')} operaciones` : 'Sin operaciones'}
+          {ordenadas.length ? `${fmtNum(desde)}–${fmtNum(hasta)} de ${fmtNum(ordenadas.length)} operaciones` : 'Sin operaciones'}
         </span>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

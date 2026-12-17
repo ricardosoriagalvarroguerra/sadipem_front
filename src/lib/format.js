@@ -8,14 +8,6 @@ export function getYear(fecha) {
   return Number.isNaN(year) ? null : year;
 }
 
-/** Monto en USD expresado en millones, con `digits` decimales fijos. */
-export function formatMillones(usd, digits = 2) {
-  return (usd / 1e6).toLocaleString(undefined, {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
-}
-
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
 /** Escapa texto que viene de la API antes de insertarlo en tooltips con `.html()`. */

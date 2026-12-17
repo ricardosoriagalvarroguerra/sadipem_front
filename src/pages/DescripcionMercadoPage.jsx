@@ -7,7 +7,7 @@ import Tabs from '../components/ui/Tabs';
 import { useDatos } from '../hooks/useApi';
 import { ROJO } from '../lib/config';
 import { operacionesMercado } from '../lib/mercado';
-import { colorAcreedor, fmtM, FORMA_ACREEDOR, GRIS_CONTEXTO } from '../lib/tema';
+import { colorAcreedor, fmtM, fmtNum, FORMA_ACREEDOR, GRIS_CONTEXTO } from '../lib/tema';
 
 const VISTAS = [
   { value: 'todos', label: 'Todos' },
@@ -47,7 +47,7 @@ const COLUMNAS = [
   { key: 'ente', label: 'Ente' },
   { key: 'acreedor', label: 'Acreedor' },
   { key: 'millones', label: 'Monto', numeric: true, format: v => `${fmtM(v, 2)} USD` },
-  { key: 'plazo', label: 'Plazo (años)', numeric: true, format: v => v.toLocaleString('es-ES', { maximumFractionDigits: 1 }) },
+  { key: 'plazo', label: 'Plazo (años)', numeric: true, format: v => fmtNum(v, 1) },
   { key: 'year', label: 'Año', numeric: true },
 ];
 
@@ -90,7 +90,7 @@ export default function DescripcionMercadoPage({ onBack, onNext }) {
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
-      <InfoCard title="Descripción de Mercado">
+      <InfoCard title="Descripción de mercado">
         <Tabs label="Tipo de acreedor" options={VISTAS} value={vista} onChange={cambiarVista} style={{ marginBottom: 18, marginTop: 0 }} />
         <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
           <span style={{ display: 'block', marginTop: '1.2em' }}>
@@ -118,7 +118,7 @@ export default function DescripcionMercadoPage({ onBack, onNext }) {
                   {/* Slider vertical: fija el máximo del eje Y; mide lo mismo que el área de puntos. */}
                   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: ANCHO_SLIDER, marginTop: MARGEN_SUPERIOR - 36 }}>
                     <output htmlFor="slider-ymax" style={{ marginBottom: 8, fontSize: 13, color: '#191919', fontWeight: 600, background: '#fff', borderRadius: 8, boxShadow: '0 1px 6px #0002', padding: '3px 10px', minWidth: 60, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>
-                      {yMax.toLocaleString('es-ES', { maximumFractionDigits: 0 })} M
+                      {fmtNum(yMax, 0)} M
                     </output>
                     <input
                       id="slider-ymax"

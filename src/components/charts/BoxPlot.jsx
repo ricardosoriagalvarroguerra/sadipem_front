@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 import { useEffect, useMemo, useRef } from 'react';
 import { estadisticasBoxplot, operacionesPorAcreedor } from '../../lib/boxplot';
-import { duracion, fmtM, ROJO, SUPERFICIE, TINTA } from '../../lib/tema';
+import { duracion, fmtAnios, fmtM, ROJO, SUPERFICIE, TINTA } from '../../lib/tema';
 import { estilizarEje, grillaHorizontal, tituloEje } from './ejes';
 import { centroDe, crearTooltip } from './tooltip';
 
@@ -155,7 +155,7 @@ export default function BoxPlot({ datos, width = 600, height = 380, acreedoresMo
             subtitulo: p.acreedor,
             filas: [
               { color: colorDe(p.acreedor), forma: 'circle', valor: `${fmtM(p.millones)} USD`, etiqueta: 'Monto' },
-              { valor: `${Math.round(p.plazo)} años`, etiqueta: 'Plazo' },
+              { valor: fmtAnios(Math.round(p.plazo)), etiqueta: 'Plazo' },
               ...(p.year ? [{ valor: String(p.year), etiqueta: 'Año' }] : []),
             ],
           });

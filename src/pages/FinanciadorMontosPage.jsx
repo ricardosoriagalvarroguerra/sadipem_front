@@ -28,8 +28,8 @@ const COLUMNAS = [
 ];
 
 const VISTAS = [
-  { value: 'exteriores', label: 'Actores Exteriores' },
-  { value: 'internos', label: 'Actores Internos' },
+  { value: 'exteriores', label: 'Actores exteriores' },
+  { value: 'internos', label: 'Actores internos' },
   { value: 'todos', label: 'Todos' },
 ];
 
@@ -48,7 +48,7 @@ export default function FinanciadorMontosPage({ onBack, onNext }) {
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
-      <InfoCard title="Financiador por Montos">
+      <InfoCard title="Financiador por montos">
         <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
           <span style={{ display: 'block', marginTop: '1.2em' }}>
             <span style={{ color: ROJO, fontWeight: 700 }}>FONPLATA</span> se ubica en la franja media del ecosistema financiero: supera con holgura a los bancos nacionales (Caixa y, en buena medida, BNDES) pero queda por debajo de los grandes multilaterales.

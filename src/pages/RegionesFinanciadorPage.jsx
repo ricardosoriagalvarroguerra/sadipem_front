@@ -2,9 +2,9 @@ import { useMemo, useState } from 'react';
 import MapaBrasil from '../components/charts/MapaBrasil';
 import SlidePage, { ChartColumn, ChartPanel, InfoCard } from '../components/layout/SlidePage';
 import DataStatus from '../components/ui/DataStatus';
+import Tabs from '../components/ui/Tabs';
 import { useValoresEnte } from '../hooks/useApi';
 import { nombreFinanciadorCorto, normalizaAcreedor } from '../lib/acreedores';
-import { ROJO } from '../lib/config';
 import { fmtUsdM } from '../lib/tema';
 
 const MODOS = [
@@ -16,7 +16,7 @@ const MODOS = [
 const TEXTOS = {
   montos: (
     <>
-      <p>El financiamiento con garantía soberana y a largo plazo se concentra en el <b>Sudeste</b> y el <b>Nordeste</b>, que reúnen el 66.6% del monto aprobado entre 2019 y 2024. Este protagonismo responde a su peso económico y capacidad para estructurar grandes proyectos.</p>
+      <p>El financiamiento con garantía soberana y a largo plazo se concentra en el <b>Sudeste</b> y el <b>Nordeste</b>, que reúnen el 66,6% del monto aprobado entre 2019 y 2024. Este protagonismo responde a su peso económico y capacidad para estructurar grandes proyectos.</p>
       <p>El <b>Nordeste</b> lidera en cantidad de operaciones, pero con montos menores, mientras que el <b>Sudeste</b> y el <b>Norte</b> destacan por proyectos de mayor escala. Esto sugiere una estrategia más diversificada en el <b>Nordeste</b> y una orientación a grandes inversiones en las otras regiones.</p>
       <p><b>Sul</b> y <b>Centro-Oeste</b> tienen una participación marginal, posiblemente por menor demanda o capacidad técnica. El <b>Norte</b>, aunque con pocas operaciones, sobresale por su alto valor promedio, reflejando apuestas estratégicas puntuales. </p>
     </>
@@ -45,21 +45,6 @@ const COLUMNAS = [
   { key: 'sector', label: 'Sector principal' },
 ];
 
-function botonModoStyle(activo) {
-  return {
-    background: activo ? ROJO : '#fff',
-    color: activo ? '#fff' : ROJO,
-    border: `1.5px solid ${ROJO}`,
-    borderRadius: 6,
-    padding: '0.44em 1.2em',
-    fontWeight: 600,
-    fontSize: '1em', // escala con el texto de la tarjeta
-    cursor: 'pointer',
-    boxShadow: activo ? `0 2px 8px ${ROJO}22` : 'none',
-    transition: 'all 0.2s',
-  };
-}
-
 export default function RegionesFinanciadorPage({ onBack, onNext }) {
   const [mapaTipo, setMapaTipo] = useState('montos');
   const { data: valoresEnte, loading, error } = useValoresEnte();
@@ -83,20 +68,8 @@ export default function RegionesFinanciadorPage({ onBack, onNext }) {
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
-      <InfoCard title="Regiones por Financiador">
-        <div role="group" aria-label="Variable del mapa" style={{ display: 'flex', flexWrap: 'wrap', gap: 'clamp(8px, 1.2vw, 16px)', marginBottom: 16 }}>
-          {MODOS.map(modo => (
-            <button
-              key={modo.value}
-              type="button"
-              aria-pressed={mapaTipo === modo.value}
-              onClick={() => setMapaTipo(modo.value)}
-              style={botonModoStyle(mapaTipo === modo.value)}
-            >
-              {modo.label}
-            </button>
-          ))}
-        </div>
+      <InfoCard title="Regiones por financiador">
+        <Tabs label="Variable del mapa" options={MODOS} value={mapaTipo} onChange={setMapaTipo} style={{ marginBottom: 18 }} />
         <div style={{ color: '#222', fontSize: '0.98em', width: '100%' }}>{TEXTOS[mapaTipo]}</div>
       </InfoCard>
 

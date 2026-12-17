@@ -1,11 +1,11 @@
-import { ROJO, TINTA } from '../../lib/tema';
+import { fmtNum, ROJO, TINTA } from '../../lib/tema';
 
 /**
  * Indicador: etiqueta, valor destacado con su unidad y un detalle (período).
  * El valor usa cifras proporcionales (no tabulares) por ser un número grande suelto.
  */
 export default function StatTile({ label, detalle, valor, unidad, acento = false }) {
-  const texto = valor ? valor.toLocaleString('es-ES', { maximumFractionDigits: 1 }) : '—';
+  const texto = valor ? fmtNum(valor, 1) : '—';
   return (
     <div
       style={{

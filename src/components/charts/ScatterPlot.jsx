@@ -1,7 +1,7 @@
 import * as d3 from 'd3';
 import { useEffect, useMemo, useRef } from 'react';
 import { operacionesMercado } from '../../lib/mercado';
-import { colorAcreedor, duracion, FORMA_ACREEDOR, fmtM, ROJO, TINTA } from '../../lib/tema';
+import { colorAcreedor, duracion, fmtAnios, fmtM, FORMA_ACREEDOR, ROJO, TINTA } from '../../lib/tema';
 import { estilizarEje, grillaHorizontal, grillaVertical, tituloEje } from './ejes';
 import { pathSimbolo } from './simbolos';
 import { crearTooltip } from './tooltip';
@@ -152,7 +152,7 @@ export default function ScatterPlot({ datos, width, height, acreedoresMostrar, c
           subtitulo: d.acreedor,
           filas: [
             { color: color(d), forma: FORMA_ACREEDOR[d.acreedor], valor: `${fmtM(d.millones, 2)} USD`, etiqueta: 'Monto' },
-            { valor: `${Math.round(d.plazo)} años`, etiqueta: 'Plazo' },
+            { valor: fmtAnios(Math.round(d.plazo)), etiqueta: 'Plazo' },
             ...(d.year ? [{ valor: String(d.year), etiqueta: 'Año de contratación' }] : []),
           ],
         });

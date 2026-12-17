@@ -189,7 +189,7 @@ export const CLUSTER_INSIGHTS = [
   {
     cluster: 0,
     color: '#c1121f',
-    nombre: 'Desarrollo Urbano y Saneamiento',
+    nombre: 'Desarrollo urbano y saneamiento',
     monto: '51,7 millones',
     plazo: '16,7',
     deudor: ['72% Municipios', '28% Estados'],
@@ -200,7 +200,7 @@ export const CLUSTER_INSIGHTS = [
   {
     cluster: 1,
     color: '#f2a600',
-    nombre: 'Crédito Municipal Tradicional',
+    nombre: 'Crédito municipal tradicional',
     monto: '3,5 millones',
     plazo: '21,3',
     deudor: ['99% Municipios'],
@@ -211,7 +211,7 @@ export const CLUSTER_INSIGHTS = [
   {
     cluster: 2,
     color: '#257de0',
-    nombre: 'Mega-Proyectos Estatales',
+    nombre: 'Megaproyectos estatales',
     monto: '74,3 millones',
     plazo: '25,4',
     deudor: ['70% Estados', '30% Municipios'],

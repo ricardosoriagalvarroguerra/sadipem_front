@@ -120,25 +120,16 @@ function TablaPlazos({ filas }) {
   );
 }
 
-// Etiqueta vertical; con writing-mode ocupa solo su ancho real (rotada con
-// transform reservaba ~130 px de ancho y le quitaba lugar al gráfico).
-const pillStyle = {
-  border: `1.5px solid ${ROJO}`,
-  borderRadius: 20,
-  color: ROJO,
-  fontSize: '0.9rem',
-  fontWeight: 500,
-  letterSpacing: '0.01em',
-  padding: '1.1em 0.2em',
-  minHeight: 110,
-  boxSizing: 'border-box',
-  textAlign: 'center',
-  whiteSpace: 'nowrap',
-  writingMode: 'vertical-rl',
+// Encabezado de cada uno de los dos gráficos (antes, una píldora vertical
+// a la derecha que costaba leer).
+const encabezadoStyle = {
+  margin: 0,
+  fontSize: '0.875rem',
+  fontWeight: 600,
+  color: '#191919',
+  lineHeight: '20px',
 };
-
-// Ancho de la etiqueta vertical más el espacio que la separa del gráfico.
-const ANCHO_ETIQUETA = 50;
+const ALTO_ENCABEZADO = 26;
 
 const LEYENDA = [
   { key: 'Externo', label: 'Externo', color: COLOR_CLASIFICACION.Externo, forma: 'rect' },
@@ -187,7 +178,7 @@ export default function BrasilPage({ onBack, onNext }) {
 
   return (
     <SlidePage onBack={onBack} onNext={onNext}>
-      <InfoCard title="Externo Vs Interno">
+      <InfoCard title="Externo vs. interno">
         <div style={{ color: '#222', fontSize: '1.13em', width: '100%' }}>
           {textoExterno ? (
             <>
@@ -229,19 +220,19 @@ export default function BrasilPage({ onBack, onNext }) {
             align="top"
           >
             {({ width, height }) => {
-              const chartWidth = Math.min(width - ANCHO_ETIQUETA, 860);
-              const chartHeight = Math.min(Math.floor((height - 12) / 2), 380);
+              const chartWidth = Math.min(width, 900);
+              const chartHeight = Math.min(Math.floor((height - 20 - 2 * ALTO_ENCABEZADO) / 2), 380);
               const comunes = { width: chartWidth, height: chartHeight, highlightYear: anioResaltado, onHoverYear: setAnioResaltado };
               return (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+                  <figure style={{ margin: 0 }}>
+                    <figcaption style={{ ...encabezadoStyle, height: ALTO_ENCABEZADO }}>Todos los plazos</figcaption>
                     <StackedBarChart data={datosGraf1} titulo="Todos los plazos" showXAxis={false} {...comunes} />
-                    <div style={pillStyle}>Plazo &gt; 0 Años</div>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  </figure>
+                  <figure style={{ margin: 0 }}>
+                    <figcaption style={{ ...encabezadoStyle, height: ALTO_ENCABEZADO }}>Plazo mayor a 13 años</figcaption>
                     <StackedBarChart data={datosGraf2} titulo="Plazo mayor a 13 años" showXAxis {...comunes} />
-                    <div style={pillStyle}>Plazo &gt; 13 Años</div>
-                  </div>
+                  </figure>
                 </div>
               );
             }}

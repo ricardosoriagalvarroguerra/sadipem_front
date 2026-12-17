@@ -7,7 +7,7 @@ export const GRIS = '#888';
 export const FONDO = '#f7f7f9';
 
 // Altura de la barra superior fija (TopBar).
-export const TOPBAR_HEIGHT = 72;
+export const TOPBAR_HEIGHT = 64;
 
 // Margen derecho reservado para las flechas fijas de navegación (escritorio).
 export const NAV_GUTTER = 96;
