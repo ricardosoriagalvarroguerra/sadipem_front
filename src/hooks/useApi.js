@@ -1,5 +1,5 @@
 import { API_URL } from '../lib/config';
-import { URL_EXPLORAR } from '../lib/precarga';
+import { URL_DATOS_RESUMEN, URL_EXPLORAR, URL_VALORES_ENTE } from '../lib/precarga';
 import useCachedFetch, { fetchJson } from './useCachedFetch';
 
 const SIN_DATOS = [];
@@ -16,14 +16,14 @@ function lista(respuesta) {
  * ejemplo, un backend sin ella), pide /api/datos completo.
  */
 export function useDatos() {
-  const resumen = useCachedFetch(`${API_URL}/api/datos_resumen`);
+  const resumen = useCachedFetch(URL_DATOS_RESUMEN);
   const completo = useCachedFetch(`${API_URL}/api/datos`, { enabled: Boolean(resumen.error) });
   return lista(resumen.error ? completo : resumen);
 }
 
 /** Totales por ente con top financiadores y sectores (/api/valores_ente). */
 export function useValoresEnte() {
-  return lista(useCachedFetch(`${API_URL}/api/valores_ente`));
+  return lista(useCachedFetch(URL_VALORES_ENTE));
 }
 
 /**

@@ -3,11 +3,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { nombreFinanciadorCorto, normalizaAcreedor } from '../../lib/acreedores';
 import { normalizarNombre } from '../../lib/format';
 import { loadGeoJson, RUTAS_MUNICIPIOS } from '../../lib/geo';
+import { URL_ESTADOS } from '../../lib/precarga';
 import { CATEGORICAS, COLOR_ACREEDOR, duracion, fmtM, fmtUsdM, GRIS_OTROS, RAMPA_ROJA, SIN_DATO, TINTA } from '../../lib/tema';
 import Leyenda from '../ui/Leyenda';
 import { centroDe, crearTooltip } from './tooltip';
 
-const URL_ESTADOS = '/geojson/Estados/br_states.json';
 const ORDEN_ACREEDORES = ['FONPLATA', 'BID', 'CAF', 'Caixa'];
 
 /** Índice nombre normalizado → registro (gana el primero). */

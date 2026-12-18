@@ -2,7 +2,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { SlidesContext } from './components/layout/slides';
-import { precargarExplorador, precargarExploradorEnReposo } from './lib/precarga';
+import { precargarEnReposo } from './lib/precarga';
 import BrasilPage from './pages/BrasilPage';
 import ClustersPage from './pages/ClustersPage';
 import DescripcionMercadoPage from './pages/DescripcionMercadoPage';
@@ -90,15 +90,9 @@ export default function App() {
     else document.title = index >= 0 ? `${SLIDES[index].titulo} · ${base}` : base;
   }, [index, location.pathname]);
 
-  // El explorador se precarga: en paralelo si se entra directo a /explorar
-  // (sin esperar a que baje su código) y si no, en un momento libre.
-  useEffect(() => {
-    if (window.location.pathname.startsWith('/explorar')) {
-      precargarExplorador();
-      return undefined;
-    }
-    return precargarExploradorEnReposo();
-  }, []);
+  // Los datos de la ruta inicial ya se pidieron en main.jsx; el resto (las
+  // demás diapositivas y el explorador) se adelanta en un momento libre.
+  useEffect(() => precargarEnReposo(), []);
 
   // Al cambiar de página se empieza desde arriba.
   useEffect(() => {

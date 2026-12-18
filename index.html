@@ -4,7 +4,36 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Contexto Estratégico · SADIPEM Brasil</title>
+    <!-- Conexión al backend abierta de antemano (DNS + TCP + TLS). Con
+         crossorigin porque los fetch son CORS sin credenciales. -->
+    <link rel="preconnect" href="%VITE_API_URL%" crossorigin />
+    <title>Contexto estratégico · SADIPEM Brasil</title>
+    <script>
+      // Precarga los datos de la ruta con la que se abre la app apenas llega
+      // el HTML, sin esperar a que bajen los módulos JS. Debe coincidir con
+      // DATOS_POR_RUTA en src/lib/precarga.js: fetch() reutiliza estas
+      // respuestas (mismo modo CORS, por eso crossorigin).
+      (function () {
+        var api = '%VITE_API_URL%';
+        var rutas = {
+          '/': ['/geojson/southamerica.json'],
+          '/brasil': [api + '/api/datos_resumen'],
+          '/financiador-montos': [api + '/api/datos_resumen'],
+          '/descripcion-mercado': [api + '/api/datos_resumen'],
+          '/regiones-financiador': [api + '/api/valores_ente', '/geojson/Estados/br_states.json'],
+          '/explorar': [api + '/api/explorar'],
+        };
+        var ruta = location.pathname.replace(/\/+$/, '') || '/';
+        (rutas[ruta] || []).forEach(function (url) {
+          var link = document.createElement('link');
+          link.rel = 'preload';
+          link.as = 'fetch';
+          link.crossOrigin = 'anonymous';
+          link.href = url;
+          document.head.appendChild(link);
+        });
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

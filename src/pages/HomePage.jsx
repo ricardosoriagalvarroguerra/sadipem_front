@@ -7,6 +7,7 @@ import useWindowSize from '../hooks/useWindowSize';
 import { FONDO, ROJO } from '../lib/config';
 import { crearTooltip, centroDe } from '../components/charts/tooltip';
 import { loadGeoJson } from '../lib/geo';
+import { URL_SUDAMERICA } from '../lib/precarga';
 
 const GRIS_PAIS = '#e3e3e3';
 const GRIS_PAIS_HOVER = '#cfcfcf';
@@ -26,7 +27,7 @@ function MapaSudamerica({ size, seleccionado, onSelectBrasil }) {
 
   useEffect(() => {
     let active = true;
-    loadGeoJson('/geojson/southamerica.json').then(
+    loadGeoJson(URL_SUDAMERICA).then(
       data => active && setGeoData(data),
       err => console.error('No se pudo cargar el mapa de Sudamérica', err),
     );

@@ -40,3 +40,25 @@ docker build -t sadipem-front .
 ```bash
 docker run --rm -e PORT=8080 -p 8080:8080 sadipem-front
 ```
+
+## Mapas (public/geojson)
+
+Los GeoJSON se simplificaron con [mapshaper](https://github.com/mbloch/mapshaper)
+conservando la topología (sin huecos entre polígonos vecinos) y solo los campos
+que usa la app. A la escala en que se dibujan, la diferencia no se ve, y el mapa
+de estados pasó de 5,6 MB a 0,4 MB. Para regenerarlos desde los originales:
+
+```bash
+npx mapshaper@0.6 -i br_states.json id-field=SIGLA_ID -filter-fields Estado,SIGLA_ID -simplify interval=1000 keep-shapes -o public/geojson/Estados/br_states.json format=geojson precision=0.001 id-field=SIGLA_ID
+```
+
+```bash
+npx mapshaper@0.6 -i geojs-XX-mun.json -filter-fields id,name -simplify resolution=2400x2400 keep-shapes -o <destino> format=geojson precision=0.0001
+```
+
+mapshaper escribe los anillos en el sentido contrario al que espera d3-geo (que
+los dibujaría como "todo el mundo menos el polígono"); después hay que pasar:
+
+```bash
+node scripts/orientar-geojson.mjs public/geojson/Estados/br_states.json
+```
